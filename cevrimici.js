@@ -126,7 +126,14 @@
     if (mevcut && mevcut.ad) return mevcut;
     const ad = ((u.displayName || (u.email || 'Oyuncu').split('@')[0]).trim().split(/\s+/)[0] || 'Oyuncu').slice(0, 24);
     const yeni = Object.assign({ ad, adAnahtar: anahtarUret(ad), olusturma: TS(), puan2: BASLANGIC_PUANI, puan3: BASLANGIC_PUANI }, mevcut || {});
-    await ref.set(yeni);
+    try { await ref.set(yeni); } catch (e) {
+      // E-postayla kayıtta oturum anahtarı yenilenirken ilk yazma reddedilebiliyor; kısa bekleyip bir kez daha dene.
+      // Bu arada kayıt ekranı profili yazdıysa onu kullan.
+      await new Promise(r => setTimeout(r, 800));
+      const simdi = (await ref.get()).val();
+      if (simdi && simdi.ad) return simdi;
+      await ref.set(yeni);
+    }
     return (await ref.get()).val();
   }
 

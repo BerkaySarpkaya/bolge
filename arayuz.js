@@ -6,7 +6,7 @@
   const MM = () => ayar.boyut === 3 ? M3 : M; // düz tahta ya da küp motoru
   const $ = id => document.getElementById(id);
   const RENK = ['Çivit', 'Kiremit'];
-  const SEVIYE = { 1: 'Kolay', 2: 'Orta', 3: 'Zor', 4: 'Çok zor' };
+  const SEVIYE = { 1: 'Kolay', 2: 'Orta', 3: 'Zor', 4: 'Çok zor', 5: 'Usta', 6: 'Sensei', 7: 'Meijin' };
 
   let oyun = null;
   // mod: 'arkadas' | 'bot'; botOyuncu: botun oynadığı renk (0/1)
@@ -52,7 +52,13 @@
     });
   }
   segmentBagla('segBoyut', 'boyut', () => { if (window.Cevrimici) window.Cevrimici.anaCiz(); });
-  segmentBagla('segSeviye', 'seviye');
+  const SEVIYE_NOT = {
+    5: 'Usta: daha derin arayan yeni motor, hamle başına 1,5 saniyeye kadar düşünür.',
+    6: 'Sensei: aynı motor, hamle başına 4 saniyeye kadar düşünür.',
+    7: 'Meijin: en güçlüsü, hamle başına 9 saniyeye kadar düşünür.',
+  };
+  function seviyeNotu() { $('seviyeNot').textContent = SEVIYE_NOT[secim.seviye] || ''; }
+  segmentBagla('segSeviye', 'seviye', seviyeNotu);
   segmentBagla('segBaslayan', 'baslayan');
   segmentBagla('segSekil', 'sekil', onizlemeCiz);
   segmentBagla('segDizilis', 'dizilis', onizlemeCiz);
@@ -337,18 +343,41 @@
     botuCalistir();
   }
 
+  // Bot arka planda (Worker) düşünür; Worker açılamazsa aynı iş ana iş parçacığında yapılır.
+  let botIsci = null, botIsNo = 0;
+  try {
+    botIsci = new Worker('botIsci.js');
+    botIsci.onerror = () => { botIsci = null; };
+  } catch (e) { botIsci = null; }
+  function botHamlesiIste(no, geri) {
+    if (botIsci) {
+      const dinle = e => {
+        if (e.data.no !== no) return;
+        botIsci.removeEventListener('message', dinle);
+        geri(e.data.hamle);
+      };
+      botIsci.addEventListener('message', dinle);
+      botIsci.postMessage({ no, durum: oyun, seviye: ayar.seviye, ayar: { alanBonusu: ayar.alanBonusu, cizgiBonusu: ayar.cizgiBonusu } });
+      return;
+    }
+    geri(window.BotSec(oyun, ayar.seviye, ayar));
+  }
   function botuCalistir() {
     clearTimeout(botZamanlayici);
+    const no = ++botIsNo;
     if (!botSirasi()) return;
     botZamanlayici = setTimeout(() => {
-      const bas = Date.now();
-      const h = (ayar.boyut === 3 ? window.Bot3 : window.Bot).hamleSec(oyun, ayar.seviye, ayar);
-      const bekle = Math.max(0, 550 - (Date.now() - bas)); // çok hızlı oynamasın
-      botZamanlayici = setTimeout(() => {
-        if (!h || !botSirasi()) return;
-        MM().hamleYap(oyun, ...h);
-        hamleSonrasi();
-      }, bekle);
+      const bas = Date.now(), hamleSayisi = oyun.hamleler.length, buOyun = oyun;
+      botHamlesiIste(no, h => {
+        // Bu arada geri alındı ya da yeni oyun başladıysa cevabı yok say
+        if (no !== botIsNo || buOyun !== oyun || oyun.hamleler.length !== hamleSayisi) return;
+        const bekle = Math.max(0, 550 - (Date.now() - bas)); // çok hızlı oynamasın
+        botZamanlayici = setTimeout(() => {
+          if (!h || !botSirasi() || no !== botIsNo) return;
+          MM().hamleYap(oyun, ...h);
+          hamleSonrasi();
+        }, bekle);
+      });
     }, 80);
   }
 

@@ -311,3 +311,8 @@ button { font-family: inherit; }
 .kup-ipucu { flex: 1; color: var(--soluk); font-size: 12.5px; line-height: 1.35; min-height: 34px; display: flex; align-items: center; }
 .segment.mini { flex: none; width: 132px; }
 .segment.mini button { min-height: 32px; font-size: 13px; }
+
+/* Bot seviyesi: iki satır */
+.segment.iki-satir { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); row-gap: 3px; }
+.seviye-not { margin: 8px 2px 0; color: var(--soluk); font-size: 12.5px; line-height: 1.4; min-height: 0; }
+.seviye-not:empty { display: none; }
