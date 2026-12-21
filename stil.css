@@ -66,6 +66,7 @@ button { font-family: inherit; }
   background: rgba(41,38,31,.06); gap: 2px; }
 .segment button { font: 500 14px/1 var(--gothic); min-height: 40px; border: 0; border-radius: 8px;
   background: transparent; color: var(--soluk); cursor: pointer; padding: 0 4px; transition: background .2s, color .2s, box-shadow .2s; white-space: nowrap; }
+.segment button:disabled { opacity: .35; cursor: default; }
 .segment button.secili { background: var(--kagit2); color: var(--murekkep); box-shadow: 0 1px 3px rgba(41,38,31,.15), 0 0 0 .5px rgba(41,38,31,.08); }
 .segment button:focus-visible { outline: 2px solid var(--o0); outline-offset: -2px; }
 .segment.ince button { min-height: 36px; font-size: 13px; }
@@ -84,7 +85,6 @@ button { font-family: inherit; }
 .anahtar small { color: var(--soluk); font-size: 12.5px; display: block; line-height: 1.35; }
 
 .dugmeler { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
-#btnOnline { border-color: rgba(41,38,31,.35); }
 .menu-alt { padding: 10px 0 14px; background: linear-gradient(transparent, var(--kagit) 30%); }
 .buton { font: 500 16px/1 var(--gothic); min-height: 48px; padding: 0 18px; border-radius: 12px;
   border: 1px solid var(--murekkep); background: transparent; color: var(--murekkep); cursor: pointer; letter-spacing: .04em; }

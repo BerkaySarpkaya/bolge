@@ -50,7 +50,10 @@
       if (sonra) sonra();
     });
   }
-  segmentBagla('segRakip', 'rakip', () => $('botAyar').classList.toggle('gizli', secim.rakip !== 'bot'));
+  segmentBagla('segRakip', 'rakip', () => {
+    $('botAyar').classList.toggle('gizli', secim.rakip !== 'bot');
+    $('btnBasla').textContent = secim.rakip === 'online' ? 'Devam et' : 'Başla';
+  });
   segmentBagla('segSeviye', 'seviye');
   segmentBagla('segBaslayan', 'baslayan');
   segmentBagla('segSekil', 'sekil', onizlemeCiz);
@@ -287,6 +290,7 @@
   }
 
   function baslat() {
+    if (secim.rakip === 'online') { window.Cevrimici && window.Cevrimici.ac(); return; }
     clearTimeout(botZamanlayici);
     ayar.alanBonusu = $('chkAlan').checked;
     ayar.cizgiBonusu = $('chkCizgi').checked;

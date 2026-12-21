@@ -49,14 +49,12 @@
 
   // ---------- kurulum ----------
   function kur() {
-    const btn = $('btnOnline');
+    const btn = $('segOnline');
     if (!hazir) {
       btn.disabled = true;
-      btn.textContent = 'İki telefonda oyna · kurulum bekleniyor';
+      btn.title = 'Bu sayfada çevrimiçi oyun kapalı';
       return;
     }
-    btn.disabled = false;
-    btn.textContent = 'İki telefonda oyna';
     firebase.initializeApp(CFG.firebase);
     auth = firebase.auth();
     db = firebase.database();
@@ -72,8 +70,8 @@
       }
       lobiCiz();
     });
-    btn.addEventListener('click', () => { lobiCiz(); A().ekranGoster(kullanici ? 'lobi' : 'giris'); });
   }
+  function ac() { if (!hazir) return; lobiCiz(); A().ekranGoster(kullanici ? 'lobi' : 'giris'); }
 
   // ---------- giriş / kayıt ----------
   let girisModu = 'giris';
@@ -364,6 +362,6 @@
     });
   }
 
-  window.Cevrimici = { hamleGonder, rovans, odadanCik: () => odadanCik() };
+  window.Cevrimici = { ac, hamleGonder, rovans, odadanCik: () => odadanCik() };
   kur();
 })();
