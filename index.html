@@ -95,16 +95,19 @@
       <span class="ikon-bos"></span>
     </div>
     <div class="form-kap">
-      <p class="aciklama">Eşinle ya da arkadaşınla kendi telefonlarınızdan oynamak için bir hesap aç. Kullanıcı adı ve şifre yeterli, e-posta istemiyoruz.</p>
+      <p class="aciklama">Eşinle ya da arkadaşınla kendi telefonlarınızdan oynamak için e-postanla giriş yap ya da hesap aç.</p>
       <div class="segment" id="segGiris">
         <button data-v="giris" class="secili" type="button">Giriş</button>
         <button data-v="kayit" type="button">Yeni hesap</button>
       </div>
       <form id="girisForm" class="form" autocomplete="on">
-        <label>Kullanıcı adı<input id="girisAd" name="username" autocomplete="username" autocapitalize="none" maxlength="24" required></label>
+        <label id="adSatiri" class="gizli">Oyunda görünecek adın<input id="girisAd" name="nickname" autocomplete="nickname" maxlength="24"></label>
+        <label>E-posta<input id="girisEposta" name="email" type="email" autocomplete="email" autocapitalize="none" required></label>
         <label>Şifre<input id="girisSifre" name="password" type="password" autocomplete="current-password" minlength="6" required></label>
         <p id="girisHata" class="hata gizli"></p>
+        <p id="girisBilgi" class="aciklama gizli"></p>
         <button class="buton ana" id="btnGirisYap" type="submit">Giriş yap</button>
+        <button class="yazi-dugme" id="btnSifreUnuttum" type="button">Şifremi unuttum</button>
       </form>
     </div>
   </section>

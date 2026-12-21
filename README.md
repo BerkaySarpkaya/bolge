@@ -13,7 +13,7 @@
 - `motor.js`: tahta üretimi, hamle kuralı, puanlama (DOM'a dokunmaz; aynı tohum + aynı hamle listesi = aynı oyun)
 - `bot.js`: bot (alfa-beta arama)
 - `arayuz.js`: ekranlar, dokunma, ses
-- `cevrimici.js`: iki telefonda oyun (Firebase giriş, oda kur/katıl, canlı hamle, maç arşivi, istatistik)
+- `cevrimici.js`: iki telefonda oyun (Firebase e-posta girişi, oda kur/katıl, canlı hamle, maç arşivi, istatistik)
 - `config.js`: Firebase web ayarı (gizli değil)
 - `database.rules.json`: Realtime Database kuralları. **GitHub'a yüklemek kuralları Firebase'e göndermez**; Firebase Console > Realtime Database > Rules ekranına yapıştırıp Publish edilmeli.
 

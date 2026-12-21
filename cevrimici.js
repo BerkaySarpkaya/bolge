@@ -1,4 +1,4 @@
-// Çevrimiçi mod: Firebase girişi (kullanıcı adı + şifre), oda kur / katıl, eşzamanlı hamle.
+// Çevrimiçi mod: Firebase girişi (e-posta + şifre), oda kur / katıl, eşzamanlı hamle.
 // Firebase ayarı config.js'te (window.BOLGE_CONFIG). Ayar yoksa ya da SDK yüklenemezse
 // "İki telefonda oyna" düğmesi kapalı kalır, oyunun geri kalanı çalışır.
 //
@@ -30,15 +30,16 @@
       .replaceAll('ü', 'u').replaceAll('ö', 'o').replaceAll('ç', 'c')
       .replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
   }
-  const gizliEposta = anahtar => `${anahtar}@${CFG.kullaniciAlani || 'bolge.app'}`;
   const HARFLER = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // karışan harfler yok (I, L, O, 0, 1)
   function kodUret() { let k = ''; for (let i = 0; i < 4; i++) k += HARFLER[Math.floor(Math.random() * HARFLER.length)]; return k; }
   function hata(id, metin) { const e = $(id); e.textContent = metin || ''; e.classList.toggle('gizli', !metin); }
 
   function firebaseHatasi(e) {
     const k = e && e.code;
-    if (k === 'auth/email-already-in-use') return 'Bu kullanıcı adı alınmış.';
-    if (k === 'auth/invalid-credential' || k === 'auth/wrong-password' || k === 'auth/user-not-found' || k === 'auth/invalid-login-credentials') return 'Kullanıcı adı ya da şifre yanlış.';
+    if (k === 'auth/email-already-in-use') return 'Bu e-postayla zaten hesap var. "Giriş" sekmesinden gir.';
+    if (k === 'auth/invalid-email') return 'E-posta adresi geçerli görünmüyor.';
+    if (k === 'auth/missing-email') return 'Önce e-posta adresini yaz.';
+    if (k === 'auth/invalid-credential' || k === 'auth/wrong-password' || k === 'auth/user-not-found' || k === 'auth/invalid-login-credentials') return 'E-posta ya da şifre yanlış.';
     if (k === 'auth/weak-password') return 'Şifre en az 6 karakter olmalı.';
     if (k === 'auth/network-request-failed') return 'İnternet bağlantısı yok gibi görünüyor.';
     if (k === 'auth/too-many-requests') return 'Çok fazla deneme oldu, biraz sonra tekrar dene.';
@@ -80,26 +81,32 @@
     girisModu = m;
     $('segGiris').querySelectorAll('button').forEach(b => b.classList.toggle('secili', b.dataset.v === m));
     $('btnGirisYap').textContent = m === 'kayit' ? 'Hesap oluştur' : 'Giriş yap';
+    $('adSatiri').classList.toggle('gizli', m !== 'kayit');
+    $('girisAd').required = m === 'kayit';
+    $('girisSifre').autocomplete = m === 'kayit' ? 'new-password' : 'current-password';
+    $('btnSifreUnuttum').classList.toggle('gizli', m === 'kayit');
     hata('girisHata', '');
+    bilgi('');
   }
   async function girisYap(e) {
     e.preventDefault();
     const ham = $('girisAd').value.trim();
-    const anahtar = adAnahtari(ham);
+    const eposta = $('girisEposta').value.trim();
     const sifre = $('girisSifre').value;
-    if (anahtar.length < 3 || anahtar.length > 20) return hata('girisHata', 'Kullanıcı adı 3 ile 20 karakter arası olmalı.');
+    if (girisModu === 'kayit' && (ham.length < 1 || ham.length > 24)) return hata('girisHata', 'Oyunda görünecek adını yaz (en çok 24 karakter).');
     if (sifre.length < 6) return hata('girisHata', 'Şifre en az 6 karakter olmalı.');
+    bilgi('');
     $('btnGirisYap').disabled = true;
     hata('girisHata', '');
     try {
       await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
       if (girisModu === 'kayit') {
-        const c = await auth.createUserWithEmailAndPassword(gizliEposta(anahtar), sifre);
+        const c = await auth.createUserWithEmailAndPassword(eposta, sifre);
         await c.user.updateProfile({ displayName: ham });
-        profil = { ad: ham, adAnahtar: anahtar, olusturma: firebase.database.ServerValue.TIMESTAMP };
+        profil = { ad: ham, adAnahtar: anahtarUret(ham), olusturma: firebase.database.ServerValue.TIMESTAMP };
         await db.ref('profiller/' + c.user.uid).set(profil);
       } else {
-        await auth.signInWithEmailAndPassword(gizliEposta(anahtar), sifre);
+        await auth.signInWithEmailAndPassword(eposta, sifre);
       }
       $('girisSifre').value = '';
       A().ekranGoster('lobi');
@@ -108,6 +115,19 @@
     } finally {
       $('btnGirisYap').disabled = false;
     }
+  }
+  // Profil kaydındaki arama anahtarı (3-20 karakter)
+  function anahtarUret(ad) { return (adAnahtari(ad) + '___').slice(0, 20); }
+  function bilgi(metin) { const e = $('girisBilgi'); e.textContent = metin || ''; e.classList.toggle('gizli', !metin); }
+  async function sifreSifirla() {
+    const eposta = $('girisEposta').value.trim();
+    hata('girisHata', '');
+    if (!eposta) return hata('girisHata', 'Önce e-posta adresini yaz.');
+    try {
+      auth.languageCode = 'tr';
+      await auth.sendPasswordResetEmail(eposta);
+      bilgi('Şifre sıfırlama bağlantısı e-postana gönderildi. Gelmezse gereksiz (spam) klasörüne bak.');
+    } catch (err) { hata('girisHata', firebaseHatasi(err)); }
   }
   const benimAdim = () => (profil && profil.ad) || (kullanici && kullanici.displayName) || 'Oyuncu';
 
@@ -273,7 +293,7 @@
     // 2) Kendi istatistiğim ve geçmişim: aynı maç iki kez sayılmasın
     const sonuc = p.kazanan === -1 ? 'beraberlik' : p.kazanan === ben ? 'galibiyet' : 'maglubiyet';
     db.ref('profiller/' + kullanici.uid).transaction(pr => {
-      pr = pr || { ad: benimAdim(), adAnahtar: adAnahtari(benimAdim()) || 'oyuncu' };
+      pr = pr || { ad: benimAdim(), adAnahtar: anahtarUret(benimAdim()) };
       if (pr.sonMac === macId || (pr.gecmis && pr.gecmis[macId])) return; // zaten sayıldı
       const ist = pr.istatistik || { oyun: 0, galibiyet: 0, maglubiyet: 0, beraberlik: 0 };
       ist.oyun = (ist.oyun || 0) + 1;
@@ -332,6 +352,7 @@
   if (document.getElementById('giris')) {
     $('segGiris').addEventListener('click', e => { const b = e.target.closest('button'); if (b) girisModuAyarla(b.dataset.v); });
     $('girisForm').addEventListener('submit', girisYap);
+    $('btnSifreUnuttum').addEventListener('click', sifreSifirla);
     $('btnOdaKur').addEventListener('click', odaKur);
     $('katilForm').addEventListener('submit', odayaKatil);
     $('btnCikisYap').addEventListener('click', async () => { odadanCik(); await auth.signOut(); A().ekranGoster('menu'); });

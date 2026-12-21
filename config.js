@@ -10,5 +10,4 @@ window.BOLGE_CONFIG = {
     messagingSenderId: '870308945429',
     appId: '1:870308945429:web:d0aa879ab62b11b89bb81c',
   },
-  kullaniciAlani: 'bolge.app', // kullanıcı adları arka planda ad@bolge.app olarak saklanır
 };
