@@ -14,10 +14,10 @@
 <body>
 <div id="uygulama">
 
-  <!-- MENÜ -->
-  <section id="menu" class="ekran aktif">
-    <div class="menu-kaydir">
-      <header class="marka">
+  <!-- KARŞILAMA / GİRİŞ -->
+  <section id="karsilama" class="ekran aktif">
+    <div class="karsilama-ic">
+      <header class="marka buyuk-marka">
         <svg class="enso" viewBox="0 0 200 200" aria-hidden="true">
           <path d="M100 18c46 0 80 34 80 80 0 44-34 82-80 82-45 0-80-36-80-80 0-34 20-62 50-74" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" opacity=".85"/>
           <path d="M70 26c-4 2-9 4-13 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".5"/>
@@ -28,34 +28,131 @@
         </div>
         <p class="alt">İki kişilik yerleştirme ve alan oyunu</p>
       </header>
+      <div id="karsilamaYukleniyor" class="aciklama ortala">Yükleniyor<span class="nokta-anim"></span></div>
+      <div id="karsilamaDugmeler" class="karsilama-dugmeler gizli">
+        <button class="buton google" id="btnGoogle" type="button">
+          <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+          Google ile devam et
+        </button>
+        <button class="buton" id="btnEpostaGiris" type="button">E-postayla devam et</button>
+        <label class="anahtar tek"><input type="checkbox" id="chkHatirla" checked><span class="kol"></span><span><b>Beni hatırla</b><small>Bu cihazda açık kalırım</small></span></label>
+        <p id="karsilamaHata" class="hata gizli"></p>
+        <button class="yazi-dugme gizli" id="btnCevrimdisi" type="button">Giriş yapmadan oyna (yalnız bu cihazda)</button>
+      </div>
+    </div>
+  </section>
 
+  <!-- E-POSTA GİRİŞİ -->
+  <section id="giris" class="ekran">
+    <div class="ust-cubuk">
+      <button class="ikon-dugme" data-git="karsilama" aria-label="Geri">‹</button>
+      <span class="ust-baslik">E-postayla</span>
+      <span class="ikon-bos"></span>
+    </div>
+    <div class="form-kap">
+      <div class="segment" id="segGiris">
+        <button data-v="giris" class="secili" type="button">Giriş</button>
+        <button data-v="kayit" type="button">Yeni hesap</button>
+      </div>
+      <form id="girisForm" class="form" autocomplete="on">
+        <label id="adSatiri" class="gizli">Oyunda görünecek adın<input id="girisAd" name="nickname" autocomplete="nickname" maxlength="24"></label>
+        <label>E-posta<input id="girisEposta" name="email" type="email" autocomplete="email" autocapitalize="none" required></label>
+        <label>Şifre<input id="girisSifre" name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+        <p id="girisHata" class="hata gizli"></p>
+        <p id="girisBilgi" class="aciklama gizli"></p>
+        <button class="buton ana" id="btnGirisYap" type="submit">Giriş yap</button>
+        <button class="yazi-dugme" id="btnSifreUnuttum" type="button">Şifremi unuttum</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ANA SAYFA -->
+  <section id="ana" class="ekran">
+    <div class="ana-kaydir">
+      <header class="ana-ust">
+        <div>
+          <p class="selam">Merhaba, <b id="anaAd">Oyuncu</b></p>
+          <p class="aciklama" id="anaAlt"></p>
+        </div>
+        <button class="rutbe-rozet" id="btnRutbe" aria-label="Sıralama">
+          <span class="rutbe-ad" id="anaRutbe">10. kyu</span>
+          <span class="rutbe-puan" id="anaPuan">1000</span>
+        </button>
+      </header>
+
+      <div class="segment boyut-sec" id="segBoyut">
+        <button data-v="2" class="secili">Düz tahta</button>
+        <button data-v="3" id="btnKupSec">Küp · 3B</button>
+      </div>
+
+      <div class="kartlar">
+        <button class="mod-kart vurgu" data-mod="dereceli">
+          <span class="mod-simge" aria-hidden="true">段</span>
+          <span><b>Dereceli eşleşme</b><small>Puanına yakın bir rakip bulunur, kazanırsan rütben yükselir</small></span>
+        </button>
+        <button class="mod-kart" data-mod="bot">
+          <span class="mod-simge" aria-hidden="true">機</span>
+          <span><b>Bota karşı</b><small>Kolay, orta, zor ve çok zor</small></span>
+        </button>
+        <button class="mod-kart" data-mod="online">
+          <span class="mod-simge" aria-hidden="true">友</span>
+          <span><b>Arkadaşla</b><small>Oda kur, 4 harfli kodu paylaş</small></span>
+        </button>
+        <button class="mod-kart" data-mod="arkadas">
+          <span class="mod-simge" aria-hidden="true">二</span>
+          <span><b>Aynı telefonda</b><small>Telefonu sırayla elden ele verin</small></span>
+        </button>
+      </div>
+
+      <div class="istatistik" id="anaIstatistik">
+        <div><b id="istOyun">0</b><span>oyun</span></div>
+        <div><b id="istG">0</b><span>galibiyet</span></div>
+        <div><b id="istM">0</b><span>mağlubiyet</span></div>
+        <div><b id="istB">0</b><span>beraberlik</span></div>
+      </div>
+
+      <div class="kutu gizli" id="gecmisKutu">
+        <h3>Son maçlar</h3>
+        <ul id="gecmisListe" class="gecmis"></ul>
+      </div>
+
+      <div class="dugmeler yatay">
+        <button class="buton yalin" id="btnSiralama">Sıralama</button>
+        <button class="buton yalin" id="btnKurallar">Kurallar</button>
+        <button class="buton yalin" id="btnCikisYap">Çıkış yap</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HAZIRLIK (oyun ayarları) -->
+  <section id="menu" class="ekran">
+    <div class="ust-cubuk">
+      <button class="ikon-dugme" data-git="ana" aria-label="Geri">‹</button>
+      <span class="ust-baslik" id="menuBaslik">Bota karşı</span>
+      <span class="ikon-bos"></span>
+    </div>
+    <div class="menu-kaydir">
       <div class="onizleme-kap">
         <div id="onizleme" class="tepsi kucuk" title="Başka tahta göster"></div>
+        <canvas id="onizleme3" class="kup-onizleme gizli" title="Başka küp göster"></canvas>
         <button class="yazi-dugme" id="btnKaristir">Başka tahta</button>
       </div>
 
-      <div class="grup">
-        <div class="etiket">Rakip</div>
-        <div class="segment" id="segRakip">
-          <button data-v="arkadas" class="secili">Aynı telefon</button>
-          <button data-v="bot">Bot</button>
-          <button data-v="online" id="segOnline">İki telefon</button>
+      <div id="botAyar" class="grup gizli">
+        <div class="etiket">Bot seviyesi</div>
+        <div class="segment" id="segSeviye">
+          <button data-v="1">Kolay</button>
+          <button data-v="2" class="secili">Orta</button>
+          <button data-v="3">Zor</button>
+          <button data-v="4">Çok zor</button>
         </div>
-        <div id="botAyar" class="alt-grup gizli">
-          <div class="segment" id="segSeviye">
-            <button data-v="1">Kolay</button>
-            <button data-v="2" class="secili">Orta</button>
-            <button data-v="3">Zor</button>
-            <button data-v="4">Çok zor</button>
-          </div>
-          <div class="segment ince" id="segBaslayan">
-            <button data-v="ben" class="secili">Önce ben</button>
-            <button data-v="bot">Önce bot</button>
-          </div>
+        <div class="segment ince" id="segBaslayan">
+          <button data-v="ben" class="secili">Önce ben</button>
+          <button data-v="bot">Önce bot</button>
         </div>
       </div>
 
-      <div class="grup iki">
+      <div class="grup iki" id="duzAyar">
         <div>
           <div class="etiket">Bölge şekli</div>
           <div class="segment" id="segSekil">
@@ -74,12 +171,8 @@
 
       <div class="secenekler">
         <label class="anahtar"><input type="checkbox" id="chkAlan"><span class="kol"></span><span><b>Alan kuralı</b><small>En büyük bağlı grubu olan, farkı bonus alır</small></span></label>
-        <label class="anahtar"><input type="checkbox" id="chkCizgi"><span class="kol"></span><span><b>Çizgi kuralı</b><small>5 ve üstü taşlık düz ya da çapraz diziler puan getirir</small></span></label>
+        <label class="anahtar"><input type="checkbox" id="chkCizgi"><span class="kol"></span><span><b>Çizgi kuralı</b><small id="cizgiAciklama">5 ve üstü taşlık düz ya da çapraz diziler puan getirir</small></span></label>
         <label class="anahtar"><input type="checkbox" id="chkSes" checked><span class="kol"></span><span><b>Ses</b><small>Taş konurken ahşap tıkırtısı</small></span></label>
-      </div>
-
-      <div class="dugmeler">
-        <button class="buton yalin" id="btnKurallar">Kurallar</button>
       </div>
     </div>
     <div class="menu-alt">
@@ -87,49 +180,17 @@
     </div>
   </section>
 
-  <!-- GİRİŞ -->
-  <section id="giris" class="ekran">
-    <div class="ust-cubuk">
-      <button class="ikon-dugme" data-git="menu" aria-label="Geri">‹</button>
-      <span class="ust-baslik">İki telefonda</span>
-      <span class="ikon-bos"></span>
-    </div>
-    <div class="form-kap">
-      <p class="aciklama">Eşinle ya da arkadaşınla kendi telefonlarınızdan oynamak için e-postanla giriş yap ya da hesap aç.</p>
-      <div class="segment" id="segGiris">
-        <button data-v="giris" class="secili" type="button">Giriş</button>
-        <button data-v="kayit" type="button">Yeni hesap</button>
-      </div>
-      <form id="girisForm" class="form" autocomplete="on">
-        <label id="adSatiri" class="gizli">Oyunda görünecek adın<input id="girisAd" name="nickname" autocomplete="nickname" maxlength="24"></label>
-        <label>E-posta<input id="girisEposta" name="email" type="email" autocomplete="email" autocapitalize="none" required></label>
-        <label>Şifre<input id="girisSifre" name="password" type="password" autocomplete="current-password" minlength="6" required></label>
-        <p id="girisHata" class="hata gizli"></p>
-        <p id="girisBilgi" class="aciklama gizli"></p>
-        <button class="buton ana" id="btnGirisYap" type="submit">Giriş yap</button>
-        <button class="yazi-dugme" id="btnSifreUnuttum" type="button">Şifremi unuttum</button>
-      </form>
-    </div>
-  </section>
-
-  <!-- LOBİ -->
+  <!-- ARKADAŞLA (ODA) -->
   <section id="lobi" class="ekran">
     <div class="ust-cubuk">
-      <button class="ikon-dugme" data-git="menu" aria-label="Geri">‹</button>
-      <span class="ust-baslik">İki telefonda</span>
+      <button class="ikon-dugme" data-git="ana" aria-label="Geri">‹</button>
+      <span class="ust-baslik">Arkadaşla</span>
       <span class="ikon-bos"></span>
     </div>
     <div class="form-kap">
-      <p class="selam">Merhaba, <b id="lobiAd"></b></p>
-      <div class="istatistik">
-        <div><b id="istOyun">0</b><span>oyun</span></div>
-        <div><b id="istG">0</b><span>galibiyet</span></div>
-        <div><b id="istM">0</b><span>mağlubiyet</span></div>
-        <div><b id="istB">0</b><span>beraberlik</span></div>
-      </div>
       <div class="kutu">
         <h3>Oda kur</h3>
-        <p class="aciklama">Menüde seçtiğin tahta ve kurallarla oda açılır. Odayı kuran başlar.</p>
+        <p class="aciklama">Tahta ve kuralları seçip oda aç, kodu arkadaşına söyle.</p>
         <button class="buton ana" id="btnOdaKur">Oda kur</button>
       </div>
       <div class="kutu">
@@ -140,11 +201,6 @@
         </form>
       </div>
       <p id="lobiHata" class="hata gizli"></p>
-      <div class="kutu gizli" id="gecmisKutu">
-        <h3>Son maçlar</h3>
-        <ul id="gecmisListe" class="gecmis"></ul>
-      </div>
-      <button class="buton yalin" id="btnCikisYap">Çıkış yap</button>
     </div>
   </section>
 
@@ -164,10 +220,48 @@
     </div>
   </section>
 
+  <!-- EŞLEŞME -->
+  <section id="eslesme" class="ekran">
+    <div class="ust-cubuk">
+      <span class="ikon-bos"></span>
+      <span class="ust-baslik">Dereceli eşleşme</span>
+      <span class="ikon-bos"></span>
+    </div>
+    <div class="bekleme-ic">
+      <div class="arama-halka" aria-hidden="true"><span>段</span></div>
+      <p class="selam" id="eslesmeDurum">Rakip aranıyor</p>
+      <p class="aciklama" id="eslesmeAlt">Puanına yakın oyuncular taranıyor</p>
+      <p class="aciklama" id="eslesmeSure">0 sn</p>
+      <button class="buton" id="btnEslesmeIptal">Vazgeç</button>
+    </div>
+  </section>
+
+  <!-- SIRALAMA -->
+  <section id="siralama" class="ekran">
+    <div class="ust-cubuk">
+      <button class="ikon-dugme" data-git="ana" aria-label="Geri">‹</button>
+      <span class="ust-baslik">Sıralama</span>
+      <span class="ikon-bos"></span>
+    </div>
+    <div class="form-kap">
+      <div class="segment ince" id="segSiraBoyut">
+        <button data-v="2" class="secili">Düz tahta</button>
+        <button data-v="3">Küp · 3B</button>
+      </div>
+      <ol id="siraListe" class="sira-liste"></ol>
+      <p class="aciklama" id="siraBos">Henüz dereceli maç oynanmamış.</p>
+      <details class="rutbe-aciklama">
+        <summary>Rütbeler nasıl hesaplanıyor?</summary>
+        <p>Herkes 1000 puanla başlar. Dereceli maçlarda puan, satrançtaki Elo yöntemiyle değişir: güçlü rakibi yenersen çok, zayıf rakibi yenersen az puan kazanırsın. İlk 10 maçta değişim daha hızlıdır.</p>
+        <p>Rütbeler Japon go sistemindeki gibidir: 1000 puan 10. kyu, her 50 puanda bir kyu yükselir. 1500 puanda 1. dan başlar, sonra her 100 puanda bir dan.</p>
+      </details>
+    </div>
+  </section>
+
   <!-- KURALLAR -->
   <section id="kurallar" class="ekran">
     <div class="ust-cubuk">
-      <button class="ikon-dugme" data-git="menu" aria-label="Geri">‹</button>
+      <button class="ikon-dugme" data-git="geri" aria-label="Geri">‹</button>
       <span class="ust-baslik">Kurallar</span>
       <span class="ikon-bos"></span>
     </div>
@@ -189,6 +283,14 @@
       <ol>
         <li><b>Bölge şekli:</b> Serbest seçilirse L, Z, T gibi şekiller çıkar. Dikdörtgen seçilirse 1×2, 1×3, 2×2 ve 2×3 parçalar çıkar.</li>
         <li><b>Tahta:</b> 8×8 kare ya da her oyunda farklı dış hatlı serbest tahta. İkisi de 64 hücre, kişi başı 28 taş.</li>
+      </ol>
+      <h3>Küp · 3B</h3>
+      <ol>
+        <li>Tahta yerine 4×4×4 küp: dört kat, toplam 64 nokta. Bölgeler 2-6 noktalık bitişik parçalar; aynı renkle ve aralarındaki bağla görünür. Kişi başı yine 28 taş.</li>
+        <li>Yeni taş, rakibin son taşından geçen <b>herhangi bir düz doğru</b> üzerinde olmalı: sağ-sol, ileri-geri, yukarı-aşağı, yüz çaprazları ve küpün köşeden köşeye çaprazları (toplam 13 yön).</li>
+        <li>Son iki taşın bölgesi yine yasak; çoğunluk ve puanlama düz tahtayla aynı.</li>
+        <li><b>Alan:</b> yüzden bitişik (6 yön) en büyük grup. <b>Çizgi:</b> tamamı senin olan her 4'lük doğru 4 puan.</li>
+        <li>Küp görünümünde sürükleyerek döndür; noktaya dokun, tekrar dokununca taş konur. "Katlar" görünümü dört katı yan yana açar, orada tek dokunuş yeter.</li>
       </ol>
     </div>
   </section>
@@ -213,7 +315,11 @@
       </div>
     </header>
     <div id="durum" class="durum"></div>
-    <div id="tahtaKap"><div id="tahta" class="tepsi"></div></div>
+    <div id="tahtaKap"><div id="tahta" class="tepsi"></div><canvas id="kupTuval" class="kup-tuval gizli"></canvas></div>
+    <div id="kupAlt" class="kup-alt gizli">
+      <div id="kupIpucu" class="kup-ipucu">Döndürmek için sürükle · noktaya dokun</div>
+      <div class="segment mini" id="segKupGorunum"><button data-v="kup" class="secili">Küp</button><button data-v="kat">Katlar</button></div>
+    </div>
     <div id="kurallarSatiri" class="kural-satiri"></div>
   </section>
 
@@ -223,6 +329,7 @@
       <div class="muhur buyuk" id="sonucMuhur" aria-hidden="true">勝</div>
       <h2 id="sonucBaslik"></h2>
       <p id="sonucSebep" class="sebep"></p>
+      <p id="sonucPuan" class="puan-degisim gizli"></p>
       <table id="sonucTablo"></table>
       <button class="buton ana" id="btnYeni">Yeni oyun</button>
       <button class="buton yalin" id="btnTahtaGor">Tahtaya bak</button>
@@ -236,6 +343,9 @@
 <script src="config.js"></script>
 <script src="motor.js"></script>
 <script src="bot.js"></script>
+<script src="motor3.js"></script>
+<script src="bot3.js"></script>
+<script src="kup3b.js"></script>
 <script src="arayuz.js"></script>
 <script src="cevrimici.js"></script>
 </body>

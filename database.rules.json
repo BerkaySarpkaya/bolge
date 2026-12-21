@@ -54,10 +54,31 @@
             "tarih": {
               ".validate": "newData.isNumber()"
             },
+            "dereceli": {
+              ".validate": "newData.isBoolean()"
+            },
+            "degisim": {
+              ".validate": "newData.isNumber()"
+            },
+            "boyut": {
+              ".validate": "newData.val() == 2 || newData.val() == 3"
+            },
             "$diger": {
               ".validate": false
             }
           }
+        },
+        "puan2": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4000"
+        },
+        "puan3": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4000"
+        },
+        "dereceliOyun2": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "dereceliOyun3": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
         },
         "$diger": {
           ".validate": false
@@ -94,6 +115,9 @@
           "cizgiBonusu": {
             ".validate": "newData.isBoolean()"
           },
+          "boyut": {
+            ".validate": "newData.val() == 2 || newData.val() == 3"
+          },
           "$diger": {
             ".validate": false
           }
@@ -110,6 +134,9 @@
             },
             "bagli": {
               ".validate": "newData.isBoolean()"
+            },
+            "puan": {
+              ".validate": "newData.isNumber()"
             },
             "$diger": {
               ".validate": false
@@ -129,10 +156,16 @@
             "o": {
               ".validate": "newData.val() == 0 || newData.val() == 1"
             },
+            "z": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+            },
             "$diger": {
               ".validate": false
             }
           }
+        },
+        "dereceli": {
+          ".validate": "newData.isBoolean()"
         },
         "$diger": {
           ".validate": false
@@ -144,6 +177,68 @@
         ".read": "auth != null && (data.child('oyuncular/0/uid').val() == auth.uid || data.child('oyuncular/1/uid').val() == auth.uid)",
         ".write": "auth != null && !data.exists() && (newData.child('oyuncular/0/uid').val() == auth.uid || newData.child('oyuncular/1/uid').val() == auth.uid)",
         ".validate": "newData.hasChildren(['oda','tohum','ayar','oyuncular','hamleler','puan','kazanan','bitis'])"
+      }
+    },
+    "siralama": {
+      "$b": {
+        ".read": "auth != null",
+        ".indexOn": [
+          "puan"
+        ],
+        "$uid": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "($b == '2' || $b == '3') && newData.hasChildren(['ad','puan','oyun'])",
+          "ad": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "puan": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4000"
+          },
+          "oyun": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "$diger": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "kuyruk": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "puan"
+      ],
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid",
+        ".validate": "newData.hasChildren(['ad','puan','boyut','zaman'])",
+        "ad": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+        },
+        "puan": {
+          ".validate": "newData.isNumber()"
+        },
+        "boyut": {
+          ".validate": "newData.val() == 2 || newData.val() == 3"
+        },
+        "zaman": {
+          ".validate": "newData.isNumber()"
+        },
+        "eslesme": {
+          ".write": "auth != null && !data.exists() && newData.child('kurucu').val() == auth.uid",
+          ".validate": "data.parent().child('puan').exists() && newData.hasChildren(['oda','kurucu'])",
+          "oda": {
+            ".validate": "newData.isString() && newData.val().length == 4"
+          },
+          "kurucu": {
+            ".validate": "newData.isString()"
+          },
+          "$diger": {
+            ".validate": false
+          }
+        },
+        "$diger": {
+          ".validate": false
+        }
       }
     }
   }

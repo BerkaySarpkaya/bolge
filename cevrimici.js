@@ -1,27 +1,33 @@
-// Çevrimiçi mod: Firebase girişi (e-posta + şifre), oda kur / katıl, eşzamanlı hamle.
+// Çevrimiçi katman: giriş (Google ya da e-posta), profil, rütbe (Elo), sıralama,
+// dereceli eşleştirme, arkadaşla oda, eşzamanlı hamle, maç arşivi.
 // Firebase ayarı config.js'te (window.BOLGE_CONFIG). Ayar yoksa ya da SDK yüklenemezse
-// "İki telefonda oyna" düğmesi kapalı kalır, oyunun geri kalanı çalışır.
+// karşılama ekranında yalnız "Giriş yapmadan oyna" görünür; bot ve aynı telefon çalışır.
 //
 // Veri düzeni (Realtime Database):
-//   profiller/{uid}: { ad, adAnahtar, olusturma, sonMac,
+//   profiller/{uid}: { ad, adAnahtar, olusturma, sonMac, puan2, puan3, dereceliOyun2, dereceliOyun3,
 //                      istatistik: {oyun, galibiyet, maglubiyet, beraberlik},
-//                      gecmis: { {macId}: {rakip, sonuc, benim, rakipPuan, tarih} } }
+//                      gecmis: { {macId}: {rakip, sonuc, benim, rakipPuan, tarih, dereceli, degisim, boyut} } }
+//   siralama/{2|3}/{uid}: { ad, puan, oyun }               herkese açık sıralama tablosu
+//   kuyruk/{uid}: { ad, puan, boyut, zaman, eslesme? }       dereceli eşleşme bekleyenler
 //   maclar/{macId}: biten maçın kalıcı kaydı (bir kez yazılır, değiştirilemez)
-//   odalar/{KOD}: { kurucu, olusturma, tohum, ayar, durum,
-//                   oyuncular: { 0: {uid, ad, bagli}, 1: {uid, ad, bagli} },
-//                   hamleler: { 0: {x, y, o}, 1: {...} } }
+//   odalar/{KOD}: { kurucu, olusturma, tohum, ayar, durum, dereceli,
+//                   oyuncular: { 0: {uid, ad, bagli, puan}, 1: {...} },
+//                   hamleler: { 0: {x, y, z?, o}, ... } }
 // Hamle n'yi oyuncu (n % 2) yapar; istemciler hamle listesini motorla doğrular.
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
   const CFG = window.BOLGE_CONFIG || {};
   const A = () => window.Arayuz;
+  const BASLANGIC_PUANI = 1000;
 
   let auth = null, db = null, kullanici = null, profil = null;
   let odaKod = null, odaRef = null, odaDinleyici = null, bagliRef = null;
   let sonOda = null;
+  let ilkDurumGeldi = false;
 
   const hazir = !!(CFG.firebase && CFG.firebase.apiKey && window.firebase && firebase.initializeApp);
+  const TS = () => firebase.database.ServerValue.TIMESTAMP;
 
   // ---------- yardımcılar ----------
   function adAnahtari(ham) {
@@ -30,31 +36,46 @@
       .replaceAll('ü', 'u').replaceAll('ö', 'o').replaceAll('ç', 'c')
       .replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
   }
+  function anahtarUret(ad) { return (adAnahtari(ad) + '___').slice(0, 20); }
   const HARFLER = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // karışan harfler yok (I, L, O, 0, 1)
   function kodUret() { let k = ''; for (let i = 0; i < 4; i++) k += HARFLER[Math.floor(Math.random() * HARFLER.length)]; return k; }
-  function hata(id, metin) { const e = $(id); e.textContent = metin || ''; e.classList.toggle('gizli', !metin); }
+  function hata(id, metin) { const e = $(id); if (!e) return; e.textContent = metin || ''; e.classList.toggle('gizli', !metin); }
+  function bilgi(metin) { const e = $('girisBilgi'); e.textContent = metin || ''; e.classList.toggle('gizli', !metin); }
 
   function firebaseHatasi(e) {
     const k = e && e.code;
     if (k === 'auth/email-already-in-use') return 'Bu e-postayla zaten hesap var. "Giriş" sekmesinden gir.';
+    if (k === 'auth/account-exists-with-different-credential') return 'Bu e-posta başka bir yöntemle kayıtlı. O yöntemle gir.';
     if (k === 'auth/invalid-email') return 'E-posta adresi geçerli görünmüyor.';
     if (k === 'auth/missing-email') return 'Önce e-posta adresini yaz.';
     if (k === 'auth/invalid-credential' || k === 'auth/wrong-password' || k === 'auth/user-not-found' || k === 'auth/invalid-login-credentials') return 'E-posta ya da şifre yanlış.';
     if (k === 'auth/weak-password') return 'Şifre en az 6 karakter olmalı.';
+    if (k === 'auth/unauthorized-domain') return 'Bu site Firebase\'de yetkili alan olarak eklenmemiş (Authentication > Settings > Authorized domains).';
+    if (k === 'auth/operation-not-allowed') return 'Bu giriş yöntemi Firebase\'de açık değil (Authentication > Sign-in method).';
     if (k === 'auth/network-request-failed') return 'İnternet bağlantısı yok gibi görünüyor.';
     if (k === 'auth/too-many-requests') return 'Çok fazla deneme oldu, biraz sonra tekrar dene.';
     if (k === 'PERMISSION_DENIED' || /permission/i.test(e && e.message)) return 'Sunucu izin vermedi.';
     return 'Bir şeyler ters gitti: ' + ((e && (e.code || e.message)) || 'bilinmeyen hata');
   }
 
+  // ---------- rütbe ----------
+  // 1000 puan = 10. kyu, her 50 puanda bir kyu; 1500'den sonra dan, her 100 puanda bir dan.
+  function rutbe(puan) {
+    puan = Math.round(puan || BASLANGIC_PUANI);
+    if (puan >= 1500) return `${Math.min(9, 1 + Math.floor((puan - 1500) / 100))}. dan`;
+    const kyu = Math.max(1, Math.min(20, 10 - Math.floor((puan - 1000) / 50)));
+    return `${kyu}. kyu`;
+  }
+  function eloYeni(benim, rakip, sonuc, oyunSayisi) {
+    const beklenen = 1 / (1 + Math.pow(10, (rakip - benim) / 400));
+    const K = oyunSayisi < 10 ? 40 : 24;
+    return Math.round(benim + K * (sonuc - beklenen));
+  }
+  const puanim = boyut => (profil && profil['puan' + boyut]) || BASLANGIC_PUANI;
+
   // ---------- kurulum ----------
   function kur() {
-    const btn = $('segOnline');
-    if (!hazir) {
-      btn.disabled = true;
-      btn.title = 'Bu sayfada çevrimiçi oyun kapalı';
-      return;
-    }
+    if (!hazir) { cevrimdisiKur(); return; }
     firebase.initializeApp(CFG.firebase);
     auth = firebase.auth();
     db = firebase.database();
@@ -62,18 +83,77 @@
       auth.useEmulator(CFG.emulator.auth);
       db.useEmulator(CFG.emulator.dbHost, CFG.emulator.dbPort);
     }
+    auth.getRedirectResult().catch(err => hata('karsilamaHata', firebaseHatasi(err)));
     auth.onAuthStateChanged(async u => {
       kullanici = u;
       profil = null;
       if (u) {
-        try { profil = (await db.ref('profiller/' + u.uid).get()).val(); } catch (e) { /* yok */ }
+        try { profil = await profilHazirla(u); } catch (e) { console.error('Profil yüklenemedi', e); }
+        anaCiz();
+        const ekr = A().suanki();
+        if (ekr === 'karsilama' || ekr === 'giris') A().ekranGoster('ana');
+      } else {
+        const ekr = A().suanki();
+        if (ekr !== 'karsilama' && ekr !== 'giris' && !(ilkDurumGeldi === false)) A().ekranGoster('karsilama');
       }
-      lobiCiz();
+      ilkDurumGeldi = true;
+      $('karsilamaYukleniyor').classList.add('gizli');
+      $('karsilamaDugmeler').classList.remove('gizli');
     });
   }
-  function ac() { if (!hazir) return; lobiCiz(); A().ekranGoster(kullanici ? 'lobi' : 'giris'); }
 
-  // ---------- giriş / kayıt ----------
+  function cevrimdisiKur() {
+    $('karsilamaYukleniyor').classList.add('gizli');
+    $('karsilamaDugmeler').classList.remove('gizli');
+    $('btnGoogle').classList.add('gizli');
+    $('btnEpostaGiris').classList.add('gizli');
+    $('chkHatirla').closest('label').classList.add('gizli');
+    $('btnCevrimdisi').classList.remove('gizli');
+    hata('karsilamaHata', '');
+    document.querySelectorAll('.mod-kart[data-mod="dereceli"], .mod-kart[data-mod="online"]').forEach(k => { k.disabled = true; });
+    $('btnRutbe').classList.add('gizli');
+    $('anaIstatistik').classList.add('gizli');
+    $('btnCikisYap').classList.add('gizli');
+    $('btnSiralama').classList.add('gizli');
+    $('anaAd').textContent = 'misafir';
+    $('anaAlt').textContent = 'Bu sayfada çevrimiçi oyun kapalı.';
+  }
+
+  // İlk girişte profil oluştur, eksik alanları tamamla
+  async function profilHazirla(u) {
+    const ref = db.ref('profiller/' + u.uid);
+    const mevcut = (await ref.get()).val();
+    if (mevcut && mevcut.ad) return mevcut;
+    const ad = ((u.displayName || (u.email || 'Oyuncu').split('@')[0]).trim().split(/\s+/)[0] || 'Oyuncu').slice(0, 24);
+    const yeni = Object.assign({ ad, adAnahtar: anahtarUret(ad), olusturma: TS(), puan2: BASLANGIC_PUANI, puan3: BASLANGIC_PUANI }, mevcut || {});
+    await ref.set(yeni);
+    return (await ref.get()).val();
+  }
+
+  // ---------- giriş ----------
+  async function kaliciligiAyarla() {
+    const P = firebase.auth.Auth.Persistence;
+    await auth.setPersistence($('chkHatirla').checked ? P.LOCAL : P.SESSION);
+  }
+  async function googleIle() {
+    hata('karsilamaHata', '');
+    const p = new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: 'select_account' });
+    $('btnGoogle').disabled = true;
+    try {
+      await kaliciligiAyarla();
+      await auth.signInWithPopup(p);
+    } catch (err) {
+      const k = err && err.code;
+      if (k === 'auth/popup-closed-by-user' || k === 'auth/cancelled-popup-request') { /* vazgeçti */ }
+      else if (k === 'auth/popup-blocked' || k === 'auth/operation-not-supported-in-this-environment') {
+        try { await auth.signInWithRedirect(p); } catch (e2) { hata('karsilamaHata', firebaseHatasi(e2)); }
+      } else hata('karsilamaHata', firebaseHatasi(err));
+    } finally {
+      $('btnGoogle').disabled = false;
+    }
+  }
+
   let girisModu = 'giris';
   function girisModuAyarla(m) {
     girisModu = m;
@@ -86,7 +166,7 @@
     hata('girisHata', '');
     bilgi('');
   }
-  async function girisYap(e) {
+  async function epostaIle(e) {
     e.preventDefault();
     const ham = $('girisAd').value.trim();
     const eposta = $('girisEposta').value.trim();
@@ -97,26 +177,24 @@
     $('btnGirisYap').disabled = true;
     hata('girisHata', '');
     try {
-      await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      await kaliciligiAyarla();
       if (girisModu === 'kayit') {
         const c = await auth.createUserWithEmailAndPassword(eposta, sifre);
         await c.user.updateProfile({ displayName: ham });
-        profil = { ad: ham, adAnahtar: anahtarUret(ham), olusturma: firebase.database.ServerValue.TIMESTAMP };
-        await db.ref('profiller/' + c.user.uid).set(profil);
+        await db.ref('profiller/' + c.user.uid).set({ ad: ham, adAnahtar: anahtarUret(ham), olusturma: TS(), puan2: BASLANGIC_PUANI, puan3: BASLANGIC_PUANI });
+        profil = (await db.ref('profiller/' + c.user.uid).get()).val();
+        anaCiz();
       } else {
         await auth.signInWithEmailAndPassword(eposta, sifre);
       }
       $('girisSifre').value = '';
-      A().ekranGoster('lobi');
+      A().ekranGoster('ana');
     } catch (err) {
       hata('girisHata', firebaseHatasi(err));
     } finally {
       $('btnGirisYap').disabled = false;
     }
   }
-  // Profil kaydındaki arama anahtarı (3-20 karakter)
-  function anahtarUret(ad) { return (adAnahtari(ad) + '___').slice(0, 20); }
-  function bilgi(metin) { const e = $('girisBilgi'); e.textContent = metin || ''; e.classList.toggle('gizli', !metin); }
   async function sifreSifirla() {
     const eposta = $('girisEposta').value.trim();
     hata('girisHata', '');
@@ -129,10 +207,17 @@
   }
   const benimAdim = () => (profil && profil.ad) || (kullanici && kullanici.displayName) || 'Oyuncu';
 
-  function lobiCiz() {
+  // ---------- ana sayfa ----------
+  function anaCiz() {
     if (!kullanici) return;
-    $('lobiAd').textContent = benimAdim();
-    const ist = (profil && profil.istatistik) || { oyun: 0, galibiyet: 0, maglubiyet: 0, beraberlik: 0 };
+    const boyut = +(A().secim.boyut || 2);
+    $('anaAd').textContent = benimAdim();
+    const p = puanim(boyut);
+    $('anaRutbe').textContent = rutbe(p);
+    $('anaPuan').textContent = p;
+    const dOyun = (profil && profil['dereceliOyun' + boyut]) || 0;
+    $('anaAlt').textContent = dOyun ? `${boyut === 3 ? 'Küpte' : 'Düz tahtada'} ${dOyun} dereceli maç` : (boyut === 3 ? 'Küpte henüz dereceli maç yok' : 'Henüz dereceli maç yok');
+    const ist = (profil && profil.istatistik) || {};
     $('istOyun').textContent = ist.oyun || 0;
     $('istG').textContent = ist.galibiyet || 0;
     $('istM').textContent = ist.maglubiyet || 0;
@@ -147,42 +232,69 @@
       const li = document.createElement('li');
       li.className = k.sonuc;
       const sol = document.createElement('span');
-      sol.textContent = `${ETIKET[k.sonuc] || ''} · ${k.rakip}`;
+      sol.textContent = `${ETIKET[k.sonuc] || ''} · ${k.rakip}${k.boyut === 3 ? ' · küp' : ''}`;
       const sag = document.createElement('span');
       sag.className = 'skor-kucuk';
-      sag.textContent = `${k.benim} – ${k.rakipPuan}`;
+      sag.textContent = `${k.benim} – ${k.rakipPuan}` + (k.dereceli && typeof k.degisim === 'number' ? `  (${k.degisim >= 0 ? '+' : ''}${k.degisim})` : '');
       li.append(sol, sag);
       liste.appendChild(li);
     }
-    hata('lobiHata', '');
   }
 
-  // ---------- oda ----------
+  // ---------- sıralama ----------
+  let siraBoyut = 2;
+  async function siralamaAc() {
+    A().ekranGoster('siralama');
+    const ol = $('siraListe');
+    ol.textContent = '';
+    $('siraBos').textContent = 'Yükleniyor…';
+    $('siraBos').classList.remove('gizli');
+    try {
+      const snap = await db.ref('siralama/' + siraBoyut).orderByChild('puan').limitToLast(50).get();
+      const satirlar = [];
+      snap.forEach(c => { satirlar.push(Object.assign({ uid: c.key }, c.val())); });
+      satirlar.sort((a, b) => b.puan - a.puan);
+      $('siraBos').textContent = 'Henüz dereceli maç oynanmamış.';
+      $('siraBos').classList.toggle('gizli', satirlar.length > 0);
+      satirlar.forEach((s, i) => {
+        const li = document.createElement('li');
+        if (kullanici && s.uid === kullanici.uid) li.classList.add('ben');
+        const sira = document.createElement('span'); sira.className = 'sira-no'; sira.textContent = i + 1;
+        const ad = document.createElement('span'); ad.className = 'sira-ad'; ad.textContent = s.ad;
+        const r = document.createElement('span'); r.className = 'sira-rutbe'; r.textContent = rutbe(s.puan);
+        const p = document.createElement('span'); p.className = 'sira-puan'; p.textContent = s.puan;
+        li.append(sira, ad, r, p);
+        ol.appendChild(li);
+      });
+    } catch (err) {
+      $('siraBos').textContent = firebaseHatasi(err);
+    }
+  }
+
+  // ---------- arkadaşla oda ----------
   async function odaKur() {
     hata('lobiHata', '');
-    $('btnOdaKur').disabled = true;
+    $('btnBasla').disabled = true;
     try {
       const ayar = A().secimleriAl();
       for (let deneme = 0; deneme < 8; deneme++) {
         const kod = kodUret();
         const ref = db.ref('odalar/' + kod);
         const oda = {
-          kurucu: kullanici.uid,
-          olusturma: firebase.database.ServerValue.TIMESTAMP,
-          tohum: (Math.random() * 2 ** 31) | 0,
-          ayar,
-          durum: 'bekliyor',
+          kurucu: kullanici.uid, olusturma: TS(), tohum: (Math.random() * 2 ** 31) | 0,
+          ayar, durum: 'bekliyor', dereceli: false,
           oyuncular: { 0: { uid: kullanici.uid, ad: benimAdim(), bagli: true } },
         };
-        // Kod boşsa yaz (aynı kodlu açık oda varsa başka kod dene)
         const sonuc = await ref.transaction(mevcut => mevcut === null ? oda : undefined);
         if (sonuc.committed) { await odayaBaglan(kod); return; }
       }
+      A().ekranGoster('lobi');
       hata('lobiHata', 'Oda kodu üretilemedi, tekrar dene.');
     } catch (err) {
+      A().ekranGoster('lobi');
       hata('lobiHata', firebaseHatasi(err));
     } finally {
-      $('btnOdaKur').disabled = false;
+      $('btnBasla').disabled = false;
     }
   }
 
@@ -192,8 +304,7 @@
     const kod = $('katilKod').value.trim().toUpperCase();
     if (!/^[A-Z0-9]{4}$/.test(kod)) return hata('lobiHata', 'Oda kodu 4 karakter olmalı.');
     try {
-      const snap = await db.ref('odalar/' + kod).get();
-      const oda = snap.val();
+      const oda = (await db.ref('odalar/' + kod).get()).val();
       if (!oda) return hata('lobiHata', 'Bu kodla bir oda yok.');
       const oy = oda.oyuncular || {};
       const ben = [0, 1].find(i => oy[i] && oy[i].uid === kullanici.uid);
@@ -214,10 +325,9 @@
     odaKod = kod;
     odaRef = db.ref('odalar/' + kod);
     $('beklemeKod').textContent = kod;
-    A().ekranGoster('bekleme');
     odaDinleyici = odaRef.on('value', s => odaGuncellendi(s.val()), err => {
-      hata('lobiHata', firebaseHatasi(err));
       A().ekranGoster('lobi');
+      hata('lobiHata', firebaseHatasi(err));
     });
   }
 
@@ -237,8 +347,15 @@
     bagliRef.set(true);
   }
 
+  function hamleListesi(oda) {
+    const ham = oda.hamleler || {}, liste = [];
+    for (let i = 0; ham[i]; i++) liste.push(ham[i].z == null ? { x: ham[i].x, y: ham[i].y } : { x: ham[i].x, y: ham[i].y, z: ham[i].z });
+    return liste;
+  }
+
   function odaGuncellendi(oda) {
-    if (!oda) { // oda silindi
+    if (!oda) {
+      if (!odaKod) return;
       odadanCik(true);
       A().ekranGoster('lobi');
       hata('lobiHata', 'Oda kapandı.');
@@ -249,47 +366,173 @@
     if (ben === undefined) { odadanCik(true); A().ekranGoster('lobi'); hata('lobiHata', 'Bu odada yer yok.'); return; }
     varlikKur(oda);
     const oy = oda.oyuncular || {};
-    if (!(oy[0] && oy[1])) {
-      A().ekranGoster('bekleme');
-      return;
-    }
-    // Kurucu, iki kişi tamamlanınca durumu "oynaniyor" yapar
+    if (!(oy[0] && oy[1])) { A().ekranGoster('bekleme'); return; }
     if (oda.durum === 'bekliyor' && oda.kurucu === kullanici.uid) odaRef.child('durum').set('oynaniyor');
 
-    const hamleler = [];
-    const ham = oda.hamleler || {};
-    for (let i = 0; ham[i]; i++) hamleler.push({ x: ham[i].x, y: ham[i].y });
+    const hamleler = hamleListesi(oda);
     const rakip = oy[1 - ben];
     const not = rakip && rakip.bagli === false ? `${rakip.ad} bağlantıyı kaybetti · dönmesi bekleniyor` : '';
-    A().onlineGuncelle({ tohum: oda.tohum, ayar: oda.ayar || {}, hamleler, adlar: [oy[0].ad, oy[1].ad] }, ben, not);
+    A().onlineGuncelle({ tohum: oda.tohum, ayar: oda.ayar || {}, hamleler, adlar: [oy[0].ad, oy[1].ad], dereceli: !!oda.dereceli }, ben, not);
     arsivKontrol(oda, hamleler, ben);
   }
 
-  // ---------- arşiv ----------
+  function hamleGonder(n, x, y, o, z) {
+    if (!odaRef) return;
+    const h = { x, y, o };
+    if (z != null) h.z = z;
+    odaRef.child('hamleler/' + n).set(h).catch(err => {
+      if (sonOda) odaGuncellendi(sonOda); // sunucu reddettiyse sunucudaki duruma dön
+      console.error(err);
+    });
+  }
+
+  // Rövanş: kurucu yeni tahta açar, renkler yer değiştirir
+  async function rovans() {
+    if (!odaRef || !sonOda) return;
+    if (sonOda.kurucu !== kullanici.uid) {
+      A().onlineGuncelle({ tohum: sonOda.tohum, ayar: sonOda.ayar || {}, hamleler: hamleListesi(sonOda),
+        adlar: [sonOda.oyuncular[0].ad, sonOda.oyuncular[1].ad] }, benimIndeksim(sonOda), 'Rövanşı odayı kuran başlatır');
+      return;
+    }
+    const oy = sonOda.oyuncular;
+    await odaRef.update({ tohum: (Math.random() * 2 ** 31) | 0, hamleler: null, oyuncular: { 0: oy[1], 1: oy[0] }, durum: 'oynaniyor' });
+  }
+
+  function odadanCik(sessiz) {
+    if (odaRef && odaDinleyici) odaRef.off('value', odaDinleyici);
+    if (bagliRef) { bagliRef.onDisconnect().cancel(); bagliRef.set(false).catch(() => {}); }
+    if (!sessiz && odaRef && sonOda && kullanici && sonOda.kurucu === kullanici.uid && !(sonOda.oyuncular && sonOda.oyuncular[1])) odaRef.remove().catch(() => {});
+    odaRef = null; odaDinleyici = null; bagliRef = null; odaKod = null; sonOda = null;
+  }
+
+  // ---------- dereceli eşleşme ----------
+  let es = null; // { boyut, ref, dinleyici, zamanlayici, basla, bitti }
+  function standartAyar(boyut) {
+    return boyut === 3 ? { boyut: 3, alanBonusu: false, cizgiBonusu: false }
+      : { sekil: 'serbest', dizilis: 'kare', alanBonusu: false, cizgiBonusu: false };
+  }
+
+  async function eslesmeBaslat(boyut) {
+    if (!kullanici) { A().ekranGoster('karsilama'); return; }
+    eslesmeBitir();
+    A().ekranGoster('eslesme');
+    $('eslesmeDurum').textContent = 'Rakip aranıyor';
+    $('eslesmeAlt').textContent = `${boyut === 3 ? 'Küp' : 'Düz tahta'} · ${rutbe(puanim(boyut))} · ${puanim(boyut)} puan`;
+    const ref = db.ref('kuyruk/' + kullanici.uid);
+    es = { boyut, ref, basla: Date.now(), bitti: false };
+    try {
+      await ref.onDisconnect().remove();
+      await ref.set({ ad: benimAdim(), puan: puanim(boyut), boyut, zaman: TS() });
+    } catch (err) {
+      $('eslesmeDurum').textContent = 'Kuyruğa girilemedi';
+      $('eslesmeAlt').textContent = firebaseHatasi(err);
+      return;
+    }
+    // Biri beni eşleştirirse buradan haber gelir
+    es.dinleyici = ref.child('eslesme').on('value', s => {
+      const v = s.val();
+      if (v && v.oda && es && !es.bitti) eslesmeTamam(v.oda);
+    });
+    es.zamanlayici = setInterval(tara, 2500);
+    tara();
+  }
+
+  async function tara() {
+    if (!es || es.bitti || es.tariyor) return;
+    es.tariyor = true;
+    const sn = Math.floor((Date.now() - es.basla) / 1000);
+    $('eslesmeSure').textContent = `${sn} sn`;
+    const pencere = 100 + sn * 20; // beklendikçe genişler
+    const benim = puanim(es.boyut);
+    if (sn > 20) $('eslesmeAlt').textContent = `Arama genişliyor · ±${pencere} puan`;
+    try {
+      const snap = await db.ref('kuyruk').orderByChild('puan').startAt(benim - pencere).endAt(benim + pencere).limitToFirst(50).get();
+      const adaylar = [];
+      snap.forEach(c => {
+        const v = c.val();
+        if (c.key !== kullanici.uid && v && v.boyut === es.boyut && !v.eslesme) adaylar.push(Object.assign({ uid: c.key }, v));
+      });
+      adaylar.sort((a, b) => Math.abs(a.puan - benim) - Math.abs(b.puan - benim));
+      for (const r of adaylar) {
+        // Çakışmayı önlemek için yalnız kimliği küçük olan taraf eşleştirmeyi başlatır
+        if (kullanici.uid > r.uid) continue;
+        if (await eslestir(r)) break;
+      }
+    } catch (err) {
+      console.error('Eşleşme taraması', err);
+    } finally {
+      if (es) es.tariyor = false;
+    }
+  }
+
+  async function eslestir(r) {
+    const ben = { uid: kullanici.uid, ad: benimAdim(), bagli: true, puan: puanim(es.boyut) };
+    const o = { uid: r.uid, ad: r.ad, bagli: true, puan: r.puan };
+    const sira = Math.random() < 0.5 ? [ben, o] : [o, ben]; // kim başlayacak: rastgele
+    for (let deneme = 0; deneme < 5; deneme++) {
+      const kod = kodUret();
+      const odaRefi = db.ref('odalar/' + kod);
+      const oda = {
+        kurucu: kullanici.uid, olusturma: TS(), tohum: (Math.random() * 2 ** 31) | 0,
+        ayar: standartAyar(es.boyut), durum: 'oynaniyor', dereceli: true,
+        oyuncular: { 0: sira[0], 1: sira[1] },
+      };
+      const t = await odaRefi.transaction(m => m === null ? oda : undefined);
+      if (!t.committed) continue;
+      // Rakibi kap: o arada başkası kaptıysa odayı sil
+      const k = await db.ref(`kuyruk/${r.uid}/eslesme`).transaction(m => m === null ? { oda: kod, kurucu: kullanici.uid } : undefined);
+      if (k.committed && k.snapshot.val() && k.snapshot.val().kurucu === kullanici.uid) { eslesmeTamam(kod); return true; }
+      await odaRefi.remove().catch(() => {});
+      return false;
+    }
+    return false;
+  }
+
+  function eslesmeTamam(kod) {
+    if (!es || es.bitti) return;
+    $('eslesmeDurum').textContent = 'Rakip bulundu';
+    eslesmeBitir();
+    odayaBaglan(kod);
+  }
+
+  function eslesmeBitir() {
+    if (!es) return;
+    es.bitti = true;
+    clearInterval(es.zamanlayici);
+    if (es.dinleyici) es.ref.child('eslesme').off('value', es.dinleyici);
+    es.ref.onDisconnect().cancel();
+    es.ref.remove().catch(() => {});
+    es = null;
+  }
+
+  // ---------- arşiv, istatistik, puan ----------
   const arsivlenen = new Set();
   function arsivKontrol(oda, hamleler, ben) {
-    const M = window.Motor;
     const ayar = oda.ayar || {};
+    const kup = ayar.boyut === 3;
+    const M = kup ? window.Motor3 : window.Motor;
+    if (!M) return;
     const d = M.yeniOyun(oda.tohum, ayar);
-    for (const h of hamleler) if (!M.hamleYap(d, h.x, h.y)) return; // geçersiz liste: kaydetme
+    for (const h of hamleler) if (!(kup ? M.hamleYap(d, h.x, h.y, h.z) : M.hamleYap(d, h.x, h.y))) return;
     if (!d.bitti) return;
     const macId = `${odaKod}_${oda.tohum}`;
     if (arsivlenen.has(macId)) return;
     arsivlenen.add(macId);
     const p = M.puanla(d, ayar);
     const oy = oda.oyuncular;
-    const TS = firebase.database.ServerValue.TIMESTAMP;
-    // 1) Maçın kendisi: iki oyuncudan ilk yazan kaydeder, ikincisi reddedilir (bir kez yazılır)
+    const boyut = kup ? 3 : 2;
     db.ref('maclar/' + macId).set({
-      oda: odaKod, tohum: oda.tohum, ayar,
+      oda: odaKod, tohum: oda.tohum, ayar, dereceli: !!oda.dereceli,
       oyuncular: { 0: { uid: oy[0].uid, ad: oy[0].ad }, 1: { uid: oy[1].uid, ad: oy[1].ad } },
-      hamleler: hamleler.map(h => ({ x: h.x, y: h.y })),
+      hamleler: hamleler,
       puan: { 0: p.toplam[0], 1: p.toplam[1] },
       kazanan: p.kazanan,
-      bitis: TS,
+      bitis: TS(),
     }).catch(() => { /* öteki oyuncu zaten yazdı */ });
-    // 2) Kendi istatistiğim ve geçmişim: aynı maç iki kez sayılmasın
+
     const sonuc = p.kazanan === -1 ? 'beraberlik' : p.kazanan === ben ? 'galibiyet' : 'maglubiyet';
+    const S = p.kazanan === -1 ? 0.5 : p.kazanan === ben ? 1 : 0;
+    let degisim = null;
     db.ref('profiller/' + kullanici.uid).transaction(pr => {
       pr = pr || { ad: benimAdim(), adAnahtar: anahtarUret(benimAdim()) };
       if (pr.sonMac === macId || (pr.gecmis && pr.gecmis[macId])) return; // zaten sayıldı
@@ -298,70 +541,59 @@
       ist[sonuc] = (ist[sonuc] || 0) + 1;
       pr.istatistik = ist;
       pr.sonMac = macId;
+      const kayit = { rakip: oy[1 - ben].ad, sonuc, benim: p.toplam[ben], rakipPuan: p.toplam[1 - ben], tarih: Date.now(), dereceli: !!oda.dereceli, boyut };
+      if (oda.dereceli) {
+        const anahtar = 'puan' + boyut, sayac = 'dereceliOyun' + boyut;
+        const eski = (typeof oy[ben].puan === 'number') ? oy[ben].puan : (pr[anahtar] || BASLANGIC_PUANI);
+        const rakipP = (typeof oy[1 - ben].puan === 'number') ? oy[1 - ben].puan : BASLANGIC_PUANI;
+        const yeni = Math.max(100, eloYeni(eski, rakipP, S, pr[sayac] || 0));
+        degisim = yeni - eski;
+        pr[anahtar] = yeni;
+        pr[sayac] = (pr[sayac] || 0) + 1;
+        kayit.degisim = degisim;
+      }
       pr.gecmis = pr.gecmis || {};
-      pr.gecmis[macId] = { rakip: oy[1 - ben].ad, sonuc, benim: p.toplam[ben], rakipPuan: p.toplam[1 - ben], tarih: Date.now() };
-      // Geçmişte en çok 30 maç tut
+      pr.gecmis[macId] = kayit;
       const anahtarlar = Object.keys(pr.gecmis).sort((a, b) => pr.gecmis[a].tarih - pr.gecmis[b].tarih);
       while (anahtarlar.length > 30) delete pr.gecmis[anahtarlar.shift()];
       return pr;
-    }).then(r => { if (r.committed) { profil = r.snapshot.val(); lobiCiz(); } })
-      .catch(err => console.error('İstatistik kaydedilemedi', err));
-  }
-
-  function hamleGonder(n, x, y, o) {
-    if (!odaRef) return;
-    odaRef.child('hamleler/' + n).set({ x, y, o }).catch(err => {
-      // Sunucu reddettiyse ekranı sunucudaki duruma geri döndür
-      if (sonOda) odaGuncellendi(sonOda);
-      console.error(err);
-    });
-  }
-
-  // Rövanş: kurucu yeni tahta açar, renkler yer değiştirir (diğer oyuncu başlar)
-  async function rovans() {
-    if (!odaRef || !sonOda) return;
-    if (sonOda.kurucu !== kullanici.uid) {
-      A().onlineGuncelle(odaVerisi(sonOda), benimIndeksim(sonOda), 'Rövanşı odayı kuran başlatır');
-      return;
-    }
-    const oy = sonOda.oyuncular;
-    await odaRef.update({
-      tohum: (Math.random() * 2 ** 31) | 0,
-      hamleler: null,
-      oyuncular: { 0: oy[1], 1: oy[0] },
-      durum: 'oynaniyor',
-    });
-  }
-  function odaVerisi(oda) {
-    const ham = oda.hamleler || {}, hamleler = [];
-    for (let i = 0; ham[i]; i++) hamleler.push({ x: ham[i].x, y: ham[i].y });
-    return { tohum: oda.tohum, ayar: oda.ayar || {}, hamleler, adlar: [oda.oyuncular[0].ad, oda.oyuncular[1].ad] };
-  }
-
-  function odadanCik(sessiz) {
-    if (odaRef && odaDinleyici) odaRef.off('value', odaDinleyici);
-    if (bagliRef) { bagliRef.onDisconnect().cancel(); bagliRef.set(false).catch(() => {}); }
-    // Kurucu, rakip hiç gelmeden çıkarsa odayı sil
-    if (!sessiz && odaRef && sonOda && sonOda.kurucu === kullanici.uid && !(sonOda.oyuncular && sonOda.oyuncular[1])) odaRef.remove().catch(() => {});
-    odaRef = null; odaDinleyici = null; bagliRef = null; odaKod = null; sonOda = null;
+    }).then(r => {
+      if (!r.committed) return;
+      profil = r.snapshot.val();
+      anaCiz();
+      if (oda.dereceli) {
+        db.ref(`siralama/${boyut}/${kullanici.uid}`).set({ ad: benimAdim(), puan: profil['puan' + boyut], oyun: profil['dereceliOyun' + boyut] || 0 })
+          .catch(err => console.error('Sıralama yazılamadı', err));
+        if (degisim !== null) A().puanBildir && A().puanBildir(degisim, profil['puan' + boyut], rutbe(profil['puan' + boyut]));
+      }
+    }).catch(err => console.error('İstatistik kaydedilemedi', err));
   }
 
   // ---------- düğmeler ----------
-  if (document.getElementById('giris')) {
-    $('segGiris').addEventListener('click', e => { const b = e.target.closest('button'); if (b) girisModuAyarla(b.dataset.v); });
-    $('girisForm').addEventListener('submit', girisYap);
-    $('btnSifreUnuttum').addEventListener('click', sifreSifirla);
-    $('btnOdaKur').addEventListener('click', odaKur);
-    $('katilForm').addEventListener('submit', odayaKatil);
-    $('btnCikisYap').addEventListener('click', async () => { odadanCik(); await auth.signOut(); A().ekranGoster('menu'); });
-    $('btnBeklemeIptal').addEventListener('click', () => { odadanCik(); A().ekranGoster('lobi'); });
-    $('btnKodKopyala').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('beklemeKod').textContent); $('btnKodKopyala').textContent = 'Kopyalandı'; }
-      catch (e) { $('btnKodKopyala').textContent = 'Kopyalanamadı'; }
-      setTimeout(() => { $('btnKodKopyala').textContent = 'Kodu kopyala'; }, 1500);
-    });
-  }
+  $('btnGoogle').addEventListener('click', googleIle);
+  $('btnEpostaGiris').addEventListener('click', () => { hata('karsilamaHata', ''); A().ekranGoster('giris'); });
+  $('btnCevrimdisi').addEventListener('click', () => A().ekranGoster('ana'));
+  $('segGiris').addEventListener('click', e => { const b = e.target.closest('button'); if (b) girisModuAyarla(b.dataset.v); });
+  $('girisForm').addEventListener('submit', epostaIle);
+  $('btnSifreUnuttum').addEventListener('click', sifreSifirla);
+  $('btnOdaKur').addEventListener('click', () => A().hazirlikAc('online'));
+  $('katilForm').addEventListener('submit', odayaKatil);
+  $('btnCikisYap').addEventListener('click', async () => { eslesmeBitir(); odadanCik(); await auth.signOut(); A().ekranGoster('karsilama'); });
+  $('btnBeklemeIptal').addEventListener('click', () => { odadanCik(); A().ekranGoster('lobi'); });
+  $('btnEslesmeIptal').addEventListener('click', () => { eslesmeBitir(); A().ekranGoster('ana'); });
+  $('btnSiralama').addEventListener('click', siralamaAc);
+  $('btnRutbe').addEventListener('click', () => { if (hazir) siralamaAc(); });
+  $('segSiraBoyut').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('segSiraBoyut').querySelectorAll('button').forEach(x => x.classList.toggle('secili', x === b));
+    siraBoyut = +b.dataset.v; siralamaAc();
+  });
+  $('btnKodKopyala').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('beklemeKod').textContent); $('btnKodKopyala').textContent = 'Kopyalandı'; }
+    catch (e) { $('btnKodKopyala').textContent = 'Kopyalanamadı'; }
+    setTimeout(() => { $('btnKodKopyala').textContent = 'Kodu kopyala'; }, 1500);
+  });
 
-  window.Cevrimici = { ac, hamleGonder, rovans, odadanCik: () => odadanCik() };
+  window.Cevrimici = { hamleGonder, rovans, odaKur, eslesmeBaslat, anaCiz, odadanCik: () => odadanCik(), rutbe };
   kur();
 })();
