@@ -346,7 +346,7 @@
   // Bot arka planda (Worker) düşünür; Worker açılamazsa aynı iş ana iş parçacığında yapılır.
   let botIsci = null, botIsNo = 0;
   try {
-    botIsci = new Worker('botIsci.js');
+    botIsci = new Worker('botIsci.js?v=2612211900');
     botIsci.onerror = () => { botIsci = null; };
   } catch (e) { botIsci = null; }
   function botHamlesiIste(no, geri) {
