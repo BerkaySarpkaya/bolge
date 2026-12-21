@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3ede2">
+<title>Bölge</title>
+<meta name="claude:search" content="İki kişilik soyut strateji oyunu. Oyuncular sırayla rakibin son taşının satırına ya da sütununa taş koyar, bölgelerde çoğunluğu alan bölgenin puanını kazanır. Arkadaşa ya da dört seviyeli bota karşı oynanır; serbest ya da dikdörtgen bölgeler, kare ya da serbest tahta seçilebilir. Sade Japon havasında ahşap tepsi, kâğıt renkli tahta, çivit ve kiremit taşlar, telefon için tasarlandı.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div id="uygulama">
+
+  <!-- MENÜ -->
+  <section id="menu" class="ekran aktif">
+    <div class="menu-kaydir">
+      <header class="marka">
+        <svg class="enso" viewBox="0 0 200 200" aria-hidden="true">
+          <path d="M100 18c46 0 80 34 80 80 0 44-34 82-80 82-45 0-80-36-80-80 0-34 20-62 50-74" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" opacity=".85"/>
+          <path d="M70 26c-4 2-9 4-13 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+        </svg>
+        <div class="marka-ic">
+          <h1>Bölge</h1>
+          <div class="muhur" aria-hidden="true">域</div>
+        </div>
+        <p class="alt">İki kişilik yerleştirme ve alan oyunu</p>
+      </header>
+
+      <div class="onizleme-kap">
+        <div id="onizleme" class="tepsi kucuk" title="Başka tahta göster"></div>
+        <button class="yazi-dugme" id="btnKaristir">Başka tahta</button>
+      </div>
+
+      <div class="grup">
+        <div class="etiket">Rakip</div>
+        <div class="segment" id="segRakip">
+          <button data-v="arkadas" class="secili">Arkadaş</button>
+          <button data-v="bot">Bot</button>
+        </div>
+        <div id="botAyar" class="alt-grup gizli">
+          <div class="segment" id="segSeviye">
+            <button data-v="1">Kolay</button>
+            <button data-v="2" class="secili">Orta</button>
+            <button data-v="3">Zor</button>
+            <button data-v="4">Çok zor</button>
+          </div>
+          <div class="segment ince" id="segBaslayan">
+            <button data-v="ben" class="secili">Önce ben</button>
+            <button data-v="bot">Önce bot</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grup iki">
+        <div>
+          <div class="etiket">Bölge şekli</div>
+          <div class="segment" id="segSekil">
+            <button data-v="serbest" class="secili">Serbest</button>
+            <button data-v="dikdortgen">Dikdörtgen</button>
+          </div>
+        </div>
+        <div>
+          <div class="etiket">Tahta</div>
+          <div class="segment" id="segDizilis">
+            <button data-v="kare" class="secili">8×8 kare</button>
+            <button data-v="serbest">Serbest</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="secenekler">
+        <label class="anahtar"><input type="checkbox" id="chkAlan"><span class="kol"></span><span><b>Alan kuralı</b><small>En büyük bağlı grubu olan, farkı bonus alır</small></span></label>
+        <label class="anahtar"><input type="checkbox" id="chkCizgi"><span class="kol"></span><span><b>Çizgi kuralı</b><small>5 ve üstü taşlık düz ya da çapraz diziler puan getirir</small></span></label>
+        <label class="anahtar"><input type="checkbox" id="chkSes" checked><span class="kol"></span><span><b>Ses</b><small>Taş konurken ahşap tıkırtısı</small></span></label>
+      </div>
+
+      <div class="dugmeler">
+        <button class="buton yalin" id="btnOnline" disabled>İki telefonda oyna · yakında</button>
+        <button class="buton yalin" id="btnKurallar">Kurallar</button>
+      </div>
+    </div>
+    <div class="menu-alt">
+      <button class="buton ana" id="btnBasla">Başla</button>
+    </div>
+  </section>
+
+  <!-- KURALLAR -->
+  <section id="kurallar" class="ekran">
+    <div class="ust-cubuk">
+      <button class="ikon-dugme" data-git="menu" aria-label="Geri">‹</button>
+      <span class="ust-baslik">Kurallar</span>
+      <span class="ikon-bos"></span>
+    </div>
+    <div class="metin">
+      <ol>
+        <li>Tahta her oyunda rastgele bölgelere ayrılır. Bölgenin değeri köşesindeki sayıdır, yani hücre sayısı.</li>
+        <li>Sırayla taş koyulur. İlk taş istenen yere konur.</li>
+        <li>Sonraki her taş, rakibin son taşıyla <b>aynı satır ya da sütunda</b> olmalı. Aradaki boşluklar ve tahta dışı kısımlar önemli değil.</li>
+        <li>En son taş konan <b>iki bölgeye</b> taş konamaz; bu bölgeler taralı görünür.</li>
+        <li>Taşlar bitince ya da sırası gelen oyuncunun geçerli hamlesi kalmayınca oyun biter.</li>
+        <li>Bir bölgede kimin taşı çoksa bölge onundur ve değeri kadar puan getirir. Eşit bölgeler kimseye yazılmaz.</li>
+      </ol>
+      <h3>Seçmeli kurallar</h3>
+      <ol>
+        <li><b>Alan:</b> Her oyuncunun yatay ve dikey bağlı en büyük taş grubu sayılır. Büyük olan, aradaki fark kadar bonus alır. Çapraz bağlantı sayılmaz.</li>
+        <li><b>Çizgi:</b> Yatay, dikey ya da çapraz en az 5 taşlık kesintisiz diziler, taş sayısı kadar çizgi puanı yapar. Çizgi puanı çok olan, aradaki fark kadar bonus alır.</li>
+      </ol>
+      <h3>Tahta seçenekleri</h3>
+      <ol>
+        <li><b>Bölge şekli:</b> Serbest seçilirse L, Z, T gibi şekiller çıkar. Dikdörtgen seçilirse 1×2, 1×3, 2×2 ve 2×3 parçalar çıkar.</li>
+        <li><b>Tahta:</b> 8×8 kare ya da her oyunda farklı dış hatlı serbest tahta. İkisi de 64 hücre, kişi başı 28 taş.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- OYUN -->
+  <section id="oyun" class="ekran">
+    <div class="ust-cubuk">
+      <button class="ikon-dugme" id="btnMenu" aria-label="Menü">‹</button>
+      <span class="ust-baslik"><span class="muhur mini" aria-hidden="true">域</span>Bölge</span>
+      <button class="ikon-dugme" id="btnGeri" aria-label="Geri al">↺</button>
+    </div>
+    <header class="skor">
+      <div class="oyuncu o0" id="kart0">
+        <span class="tas t0 mini"></span>
+        <div class="bilgi"><span class="ad" id="ad0">Çivit</span><span class="kalan"><b id="kalan0">28</b> taş</span></div>
+        <span class="puan" id="puan0">0</span>
+      </div>
+      <div class="oyuncu o1" id="kart1">
+        <span class="puan" id="puan1">0</span>
+        <div class="bilgi sag"><span class="ad" id="ad1">Kiremit</span><span class="kalan"><b id="kalan1">28</b> taş</span></div>
+        <span class="tas t1 mini"></span>
+      </div>
+    </header>
+    <div id="durum" class="durum"></div>
+    <div id="tahtaKap"><div id="tahta" class="tepsi"></div></div>
+    <div id="kurallarSatiri" class="kural-satiri"></div>
+  </section>
+
+  <!-- SONUÇ -->
+  <div id="sonuc" class="perde">
+    <div class="pencere">
+      <div class="muhur buyuk" id="sonucMuhur" aria-hidden="true">勝</div>
+      <h2 id="sonucBaslik"></h2>
+      <p id="sonucSebep" class="sebep"></p>
+      <table id="sonucTablo"></table>
+      <button class="buton ana" id="btnYeni">Yeni oyun</button>
+      <button class="buton yalin" id="btnTahtaGor">Tahtaya bak</button>
+    </div>
+  </div>
+
+</div>
+<script src="motor.js"></script>
+<script src="bot.js"></script>
+<script src="arayuz.js"></script>
+</body>
+</html>
