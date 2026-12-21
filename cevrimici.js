@@ -83,6 +83,8 @@
       auth.useEmulator(CFG.emulator.auth);
       db.useEmulator(CFG.emulator.dbHost, CFG.emulator.dbPort);
     }
+    kaliciligiAyarla().catch(() => {});
+    $('chkHatirla').addEventListener('change', () => kaliciligiAyarla().catch(() => {}));
     auth.getRedirectResult().catch(err => hata('karsilamaHata', firebaseHatasi(err)));
     auth.onAuthStateChanged(async u => {
       kullanici = u;
@@ -146,10 +148,12 @@
     hata('karsilamaHata', '');
     const p = new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({ prompt: 'select_account' });
+    // Pencere dokunuşun hemen içinde açılmalı: araya bir "await" girerse iPhone Safari pencereyi engelliyor.
+    // "Beni hatırla" ayarı bu yüzden önceden (kutu değişince) uygulanıyor.
+    const giris = auth.signInWithPopup(p);
     $('btnGoogle').disabled = true;
     try {
-      await kaliciligiAyarla();
-      await auth.signInWithPopup(p);
+      await giris;
     } catch (err) {
       const k = err && err.code;
       if (k === 'auth/popup-closed-by-user' || k === 'auth/cancelled-popup-request') { /* vazgeçti */ }
