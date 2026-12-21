@@ -1,0 +1,150 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "profiller": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        ".validate": "newData.hasChildren(['ad', 'adAnahtar'])",
+        "ad": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+        },
+        "adAnahtar": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 20"
+        },
+        "olusturma": {
+          ".validate": "newData.isNumber()"
+        },
+        "istatistik": {
+          "oyun": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "galibiyet": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "maglubiyet": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "beraberlik": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "$diger": {
+            ".validate": false
+          }
+        },
+        "sonMac": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "gecmis": {
+          "$mac": {
+            ".validate": "newData.hasChildren(['rakip','sonuc','benim','rakipPuan','tarih'])",
+            "rakip": {
+              ".validate": "newData.isString() && newData.val().length <= 24"
+            },
+            "sonuc": {
+              ".validate": "newData.val() == 'galibiyet' || newData.val() == 'maglubiyet' || newData.val() == 'beraberlik'"
+            },
+            "benim": {
+              ".validate": "newData.isNumber()"
+            },
+            "rakipPuan": {
+              ".validate": "newData.isNumber()"
+            },
+            "tarih": {
+              ".validate": "newData.isNumber()"
+            },
+            "$diger": {
+              ".validate": false
+            }
+          }
+        },
+        "$diger": {
+          ".validate": false
+        }
+      }
+    },
+    "odalar": {
+      "$kod": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('kurucu').val() == auth.uid) || data.child('kurucu').val() == auth.uid)",
+        ".validate": "$kod.matches(/^[A-Z0-9]{4}$/) && (!newData.exists() || newData.hasChildren(['kurucu', 'tohum', 'ayar', 'oyuncular']))",
+        "kurucu": {
+          ".validate": "newData.isString()"
+        },
+        "olusturma": {
+          ".validate": "newData.isNumber()"
+        },
+        "tohum": {
+          ".validate": "newData.isNumber()"
+        },
+        "durum": {
+          ".validate": "newData.isString() && newData.val().length <= 12"
+        },
+        "ayar": {
+          "sekil": {
+            ".validate": "newData.val() == 'serbest' || newData.val() == 'dikdortgen'"
+          },
+          "dizilis": {
+            ".validate": "newData.val() == 'kare' || newData.val() == 'serbest'"
+          },
+          "alanBonusu": {
+            ".validate": "newData.isBoolean()"
+          },
+          "cizgiBonusu": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$diger": {
+            ".validate": false
+          }
+        },
+        "oyuncular": {
+          "$i": {
+            ".write": "auth != null && ($i == '0' || $i == '1') && ((!data.exists() && newData.child('uid').val() == auth.uid) || data.child('uid').val() == auth.uid)",
+            ".validate": "$i == '0' || $i == '1'",
+            "uid": {
+              ".validate": "newData.isString()"
+            },
+            "ad": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+            },
+            "bagli": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$diger": {
+              ".validate": false
+            }
+          }
+        },
+        "hamleler": {
+          "$n": {
+            ".write": "auth != null && !data.exists() && ((newData.child('o').val() == 0 && root.child('odalar/' + $kod + '/oyuncular/0/uid').val() == auth.uid) || (newData.child('o').val() == 1 && root.child('odalar/' + $kod + '/oyuncular/1/uid').val() == auth.uid))",
+            ".validate": "$n.matches(/^[0-9]{1,3}$/) && newData.hasChildren(['x', 'y', 'o'])",
+            "x": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9"
+            },
+            "y": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9"
+            },
+            "o": {
+              ".validate": "newData.val() == 0 || newData.val() == 1"
+            },
+            "$diger": {
+              ".validate": false
+            }
+          }
+        },
+        "$diger": {
+          ".validate": false
+        }
+      }
+    },
+    "maclar": {
+      "$mac": {
+        ".read": "auth != null && (data.child('oyuncular/0/uid').val() == auth.uid || data.child('oyuncular/1/uid').val() == auth.uid)",
+        ".write": "auth != null && !data.exists() && (newData.child('oyuncular/0/uid').val() == auth.uid || newData.child('oyuncular/1/uid').val() == auth.uid)",
+        ".validate": "newData.hasChildren(['oda','tohum','ayar','oyuncular','hamleler','puan','kazanan','bitis'])"
+      }
+    }
+  }
+}

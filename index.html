@@ -78,12 +78,86 @@
       </div>
 
       <div class="dugmeler">
-        <button class="buton yalin" id="btnOnline" disabled>İki telefonda oyna · yakında</button>
+        <button class="buton" id="btnOnline" disabled>İki telefonda oyna</button>
         <button class="buton yalin" id="btnKurallar">Kurallar</button>
       </div>
     </div>
     <div class="menu-alt">
       <button class="buton ana" id="btnBasla">Başla</button>
+    </div>
+  </section>
+
+  <!-- GİRİŞ -->
+  <section id="giris" class="ekran">
+    <div class="ust-cubuk">
+      <button class="ikon-dugme" data-git="menu" aria-label="Geri">‹</button>
+      <span class="ust-baslik">İki telefonda</span>
+      <span class="ikon-bos"></span>
+    </div>
+    <div class="form-kap">
+      <p class="aciklama">Eşinle ya da arkadaşınla kendi telefonlarınızdan oynamak için bir hesap aç. Kullanıcı adı ve şifre yeterli, e-posta istemiyoruz.</p>
+      <div class="segment" id="segGiris">
+        <button data-v="giris" class="secili" type="button">Giriş</button>
+        <button data-v="kayit" type="button">Yeni hesap</button>
+      </div>
+      <form id="girisForm" class="form" autocomplete="on">
+        <label>Kullanıcı adı<input id="girisAd" name="username" autocomplete="username" autocapitalize="none" maxlength="24" required></label>
+        <label>Şifre<input id="girisSifre" name="password" type="password" autocomplete="current-password" minlength="6" required></label>
+        <p id="girisHata" class="hata gizli"></p>
+        <button class="buton ana" id="btnGirisYap" type="submit">Giriş yap</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- LOBİ -->
+  <section id="lobi" class="ekran">
+    <div class="ust-cubuk">
+      <button class="ikon-dugme" data-git="menu" aria-label="Geri">‹</button>
+      <span class="ust-baslik">İki telefonda</span>
+      <span class="ikon-bos"></span>
+    </div>
+    <div class="form-kap">
+      <p class="selam">Merhaba, <b id="lobiAd"></b></p>
+      <div class="istatistik">
+        <div><b id="istOyun">0</b><span>oyun</span></div>
+        <div><b id="istG">0</b><span>galibiyet</span></div>
+        <div><b id="istM">0</b><span>mağlubiyet</span></div>
+        <div><b id="istB">0</b><span>beraberlik</span></div>
+      </div>
+      <div class="kutu">
+        <h3>Oda kur</h3>
+        <p class="aciklama">Menüde seçtiğin tahta ve kurallarla oda açılır. Odayı kuran başlar.</p>
+        <button class="buton ana" id="btnOdaKur">Oda kur</button>
+      </div>
+      <div class="kutu">
+        <h3>Odaya katıl</h3>
+        <form id="katilForm" class="satir-form">
+          <input id="katilKod" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="KOD" aria-label="Oda kodu">
+          <button class="buton" type="submit">Katıl</button>
+        </form>
+      </div>
+      <p id="lobiHata" class="hata gizli"></p>
+      <div class="kutu gizli" id="gecmisKutu">
+        <h3>Son maçlar</h3>
+        <ul id="gecmisListe" class="gecmis"></ul>
+      </div>
+      <button class="buton yalin" id="btnCikisYap">Çıkış yap</button>
+    </div>
+  </section>
+
+  <!-- BEKLEME -->
+  <section id="bekleme" class="ekran">
+    <div class="ust-cubuk">
+      <span class="ikon-bos"></span>
+      <span class="ust-baslik">Oda</span>
+      <span class="ikon-bos"></span>
+    </div>
+    <div class="bekleme-ic">
+      <p class="aciklama">Bu kodu rakibine söyle</p>
+      <div id="beklemeKod" class="oda-kodu">····</div>
+      <button class="buton" id="btnKodKopyala">Kodu kopyala</button>
+      <p class="aciklama">Rakip bekleniyor<span class="nokta-anim"></span></p>
+      <button class="buton yalin" id="btnBeklemeIptal">Vazgeç</button>
     </div>
   </section>
 
@@ -153,8 +227,13 @@
   </div>
 
 </div>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<script src="config.js"></script>
 <script src="motor.js"></script>
 <script src="bot.js"></script>
 <script src="arayuz.js"></script>
+<script src="cevrimici.js"></script>
 </body>
 </html>

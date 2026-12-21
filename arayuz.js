@@ -61,11 +61,16 @@
     if (id === 'oyun') boyutla();
   }
 
+  // Çevrimiçi oyunda isimler odadan gelir
+  let onlineAdlar = ['', ''];
   function ad(i) {
+    if (ayar.mod === 'online') return i === ayar.benim ? 'Sen' : (onlineAdlar[i] || 'Rakip');
     if (ayar.mod !== 'bot') return RENK[i];
     return i === ayar.botOyuncu ? `Bot · ${SEVIYE[ayar.seviye]}` : 'Sen';
   }
   const botSirasi = () => ayar.mod === 'bot' && oyun && !oyun.bitti && oyun.sira === ayar.botOyuncu;
+  const rakipSirasi = () => !!oyun && !oyun.bitti && (botSirasi() || (ayar.mod === 'online' && oyun.sira !== ayar.benim));
+  let onlineNot = ''; // örn. "Rakibin bağlantısı koptu" 
 
   // ---------- Tahta çizimi ----------
   // Komşu bölgelerden farklı ton (açgözlü boyama, 4 ton)
@@ -157,7 +162,7 @@
 
   function ciz(yeniHamle) {
     const t = oyun.tahta;
-    const benimSiram = !botSirasi();
+    const benimSiram = !rakipSirasi();
     const gecerli = new Set(benimSiram ? M.gecerliHamleler(oyun).map(([x, y]) => x + ',' + y) : []);
     const yasak = oyun.bitti ? new Set() : M.yasakBolgeler(oyun);
     const son = oyun.hamleler[oyun.hamleler.length - 1];
@@ -213,9 +218,11 @@
     const d = $('durum');
     d.textContent = '';
     if (oyun.bitti) d.textContent = 'Oyun bitti';
+    else if (onlineNot) d.textContent = onlineNot;
     else if (botSirasi()) { d.textContent = 'Bot düşünüyor'; const s = document.createElement('span'); s.className = 'nokta-anim'; d.appendChild(s); }
-    else if (!son) d.textContent = `${ad(oyun.sira)} başlıyor · ilk taş istediğin yere`;
-    else d.textContent = ayar.mod === 'bot' ? 'Sıra sende · halkalı hücrelerden birini seç' : `Sıra ${ad(oyun.sira)} · halkalı hücrelerden birini seç`;
+    else if (ayar.mod === 'online' && oyun.sira !== ayar.benim) { d.textContent = `${ad(oyun.sira)} düşünüyor`; const s = document.createElement('span'); s.className = 'nokta-anim'; d.appendChild(s); }
+    else if (!son) d.textContent = ayar.mod === 'arkadas' ? `${ad(oyun.sira)} başlıyor · ilk taş istediğin yere` : 'Sen başlıyorsun · ilk taş istediğin yere';
+    else d.textContent = ayar.mod === 'arkadas' ? `Sıra ${ad(oyun.sira)} · halkalı hücrelerden birini seç` : 'Sıra sende · halkalı hücrelerden birini seç';
   }
 
   function sonucGoster() {
@@ -224,6 +231,7 @@
     let baslik, muhur = '勝';
     if (p.kazanan === -1) { baslik = 'Berabere'; muhur = '和'; }
     else if (ayar.mod === 'bot') { const bot = p.kazanan === ayar.botOyuncu; baslik = bot ? 'Bot kazandı' : 'Kazandın'; if (bot) muhur = '負'; }
+    else if (ayar.mod === 'online') { const ben = p.kazanan === ayar.benim; baslik = ben ? 'Kazandın' : `${ad(p.kazanan)} kazandı`; if (!ben) muhur = '負'; }
     else baslik = `${RENK[p.kazanan]} kazandı`;
     $('sonucMuhur').textContent = muhur;
     $('sonucBaslik').textContent = baslik;
@@ -243,6 +251,7 @@
     }
     html += satir('Toplam', p.toplam[0], p.toplam[1]);
     $('sonucTablo').innerHTML = html;
+    $('btnYeni').textContent = ayar.mod === 'online' ? 'Rövanş' : 'Yeni oyun';
     // Muhur animasyonu her seferinde yeniden oynasın
     const m = $('sonucMuhur'); m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
     $('sonuc').classList.add('aktif');
@@ -272,7 +281,7 @@
   }
 
   function geriAlinabilir() {
-    if (!oyun || !oyun.hamleler.length) return false;
+    if (!oyun || !oyun.hamleler.length || ayar.mod === 'online') return false;
     if (ayar.mod !== 'bot') return true;
     return oyun.hamleler.some(h => h.oyuncu !== ayar.botOyuncu);
   }
@@ -299,7 +308,7 @@
   // Sayfa yenilenirse oyun kaybolmasın
   window.claude?.hot?.snapshot?.(() => oyun ? { tohum: oyun.tohum, hamleler: oyun.hamleler, ayar } : {});
   window.claude?.hot?.ready?.(d => {
-    if (!d || d.tohum == null) return;
+    if (!d || d.tohum == null || (d.ayar && d.ayar.mod === 'online')) return;
     try {
       Object.assign(ayar, d.ayar || {});
       oyun = M.yenidenKur(d.tohum, d.hamleler || [], ayar);
@@ -309,8 +318,10 @@
 
   $('tahta').addEventListener('click', e => {
     const h = e.target.closest('.hucre');
-    if (!h || h.classList.contains('yok') || !oyun || oyun.bitti || botSirasi()) return;
-    if (!M.hamleYap(oyun, +h.dataset.x, +h.dataset.y)) return;
+    if (!h || h.classList.contains('yok') || !oyun || oyun.bitti || rakipSirasi()) return;
+    const x = +h.dataset.x, y = +h.dataset.y, n = oyun.hamleler.length;
+    if (!M.hamleYap(oyun, x, y)) return;
+    if (ayar.mod === 'online') window.Cevrimici.hamleGonder(n, x, y, 1 - oyun.sira);
     hamleSonrasi();
   });
 
@@ -332,11 +343,43 @@
   });
 
   $('btnBasla').addEventListener('click', baslat);
-  $('btnYeni').addEventListener('click', () => { $('sonuc').classList.remove('aktif'); ekranGoster('menu'); });
+  $('btnYeni').addEventListener('click', () => {
+    $('sonuc').classList.remove('aktif');
+    if (ayar.mod === 'online') window.Cevrimici.rovans(); else ekranGoster('menu');
+  });
   $('btnTahtaGor').addEventListener('click', () => $('sonuc').classList.remove('aktif'));
-  $('btnMenu').addEventListener('click', () => { clearTimeout(botZamanlayici); ekranGoster('menu'); });
+  $('btnMenu').addEventListener('click', () => {
+    clearTimeout(botZamanlayici);
+    if (ayar.mod === 'online') { window.Cevrimici.odadanCik(); ekranGoster('lobi'); } else ekranGoster('menu');
+  });
   $('btnKurallar').addEventListener('click', () => ekranGoster('kurallar'));
   document.querySelectorAll('[data-git]').forEach(b => b.addEventListener('click', () => ekranGoster(b.dataset.git)));
+
+  // ---------- Çevrimiçi modun kullandığı arayüz kapısı ----------
+  // oda: { tohum, ayar, hamleler: [{x,y}], adlar: [a,b] }, benim: 0/1
+  function onlineGuncelle(oda, benim, not) {
+    onlineNot = not || '';
+    const yeniTahta = !oyun || ayar.mod !== 'online' || oyun.tohum !== oda.tohum || ayar.benim !== benim ||
+      JSON.stringify([ayar.sekil, ayar.dizilis]) !== JSON.stringify([oda.ayar.sekil, oda.ayar.dizilis]);
+    Object.assign(ayar, { mod: 'online', benim, sekil: oda.ayar.sekil, dizilis: oda.ayar.dizilis,
+      alanBonusu: !!oda.ayar.alanBonusu, cizgiBonusu: !!oda.ayar.cizgiBonusu });
+    onlineAdlar = oda.adlar;
+    // Sunucudaki hamle listesinden durumu kur; geçersiz hamle gelirse orada dur
+    const d = M.yeniOyun(oda.tohum, ayar);
+    for (const h of oda.hamleler) if (!M.hamleYap(d, h.x, h.y)) break;
+    const oncekiSayi = (!yeniTahta && oyun) ? oyun.hamleler.length : -1;
+    const bittiOnce = !!(oyun && oyun.bitti);
+    oyun = d;
+    if (yeniTahta) { $('sonuc').classList.remove('aktif'); ekranGoster('oyun'); tahtaKur(); }
+    const rakipOynadi = oncekiSayi >= 0 && d.hamleler.length > oncekiSayi;
+    if (rakipOynadi) { tik(d.hamleler[d.hamleler.length - 1].oyuncu === 1); }
+    ciz(rakipOynadi);
+    if (d.bitti && (!bittiOnce || yeniTahta)) setTimeout(sonucGoster, 700);
+  }
+  function secimleriAl() {
+    return { sekil: secim.sekil, dizilis: secim.dizilis, alanBonusu: $('chkAlan').checked, cizgiBonusu: $('chkCizgi').checked };
+  }
+  window.Arayuz = { ekranGoster, onlineGuncelle, secimleriAl, tahtaCiz, tik };
 
   onizlemeCiz();
 })();
