@@ -315,7 +315,7 @@
     return B.hamleSec(durum, seviye, ayar);
   }
 
-  const api = { hamleSec, puanFarki, cekirdek, durumKur, botSec, USTA_SURE };
+  const api = { hamleSec, puanFarki, cekirdek, durumKur, botSec, USTA_SURE, ic: { hamleler, uygula, geriAl, anahtar } };
   if (NODE) module.exports = api;
   else { kok.Usta = api; kok.BotSec = botSec; }
 })(typeof window !== 'undefined' ? window : globalThis);
