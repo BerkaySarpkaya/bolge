@@ -91,6 +91,7 @@
     auth.onAuthStateChanged(async u => {
       kullanici = u;
       profil = null;
+      ozelTemaKontrol(u);
       if (u) {
         try { profil = await profilHazirla(u); } catch (e) { console.error('Profil yüklenemedi', e); }
         anaCiz();
@@ -121,6 +122,36 @@
     $('anaAd').textContent = 'misafir';
     $('anaAlt').textContent = 'Bu sayfada çevrimiçi oyun kapalı.';
   }
+
+  // ---------- özel tema ----------
+  // Özel tema tek bir hesaba açılır. Adres koda yazılmaz: sadece tuzlu SHA-256 özeti tutulur ve
+  // giriş yapan hesabın adresinin özeti bununla karşılaştırılır.
+  const OZEL_OZET = 'c9115abea0dbf8fb7c99fd7b52949524a4f1acceefa759e64d7723c744fa1a90';
+  let ozelHak = false;
+  async function ozet(metin) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(metin));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  const ozelKapali = () => { try { return localStorage.getItem('bolge_ozel_kapali') === '1'; } catch (e) { return false; } };
+  function ozelTemaUygula() {
+    const acik = ozelHak && !ozelKapali();
+    A().temaUygula(acik);
+    $('ozelRozet').classList.toggle('gizli', !acik);
+    $('ozelAyar').classList.toggle('gizli', !ozelHak);
+    $('chkOzel').checked = acik;
+    const on = document.querySelector('.selam-on');
+    if (on) on.textContent = acik ? 'Hoş geldin,' : 'Merhaba,';
+    try { if (ozelHak) localStorage.setItem('bolge_ozel', '1'); else localStorage.removeItem('bolge_ozel'); } catch (e) { /* yok */ }
+  }
+  async function ozelTemaKontrol(u) {
+    ozelHak = false;
+    if (u && u.email && window.crypto && crypto.subtle) {
+      try { ozelHak = (await ozet('bolge|tema|v1|' + u.email.trim().toLowerCase())) === OZEL_OZET; } catch (e) { ozelHak = false; }
+    }
+    ozelTemaUygula();
+  }
+  // Açılışta giriş doğrulanana kadar beklemeden, bu cihazda daha önce açıldıysa temayı hemen uygula
+  try { if (localStorage.getItem('bolge_ozel') === '1' && !ozelKapali()) A().temaUygula(true); } catch (e) { /* yok */ }
 
   // İlk girişte profil oluştur, eksik alanları tamamla
   async function profilHazirla(u) {
@@ -758,6 +789,10 @@
     $('prfAdForm').classList.remove('gizli');
     $('prfAdGiris').value = benimAdim();
     $('prfAdGiris').focus();
+  });
+  $('chkOzel').addEventListener('change', e => {
+    try { localStorage.setItem('bolge_ozel_kapali', e.target.checked ? '0' : '1'); } catch (er) { /* yok */ }
+    ozelTemaUygula();
   });
   $('prfAdForm').addEventListener('submit', e => { e.preventDefault(); adDegistir($('prfAdGiris').value); });
   $('segSiraBoyut').addEventListener('click', e => {

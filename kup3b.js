@@ -8,10 +8,17 @@
   const idx = (x, y, z) => x + 4 * y + 16 * z;
 
   // Bölge renkleri: açık, soluk Japon tonları (taş renklerinden uzak)
-  const PALET = ['#dcc89c', '#a9c4a5', '#c6b3d1', '#a7c4d8', '#e3b6a5', '#cfd0a0', '#9ec8bf', '#dbb58c', '#b9bfcc'];
-  const MUREKKEP = [41, 38, 31], KAGIT = [243, 237, 226];
-  const OYUNCU = [[44, 71, 102], [196, 96, 47]];
-  const KARA = [138, 134, 126]; // tarafsız kara taş (gri, oyuncu taşlarından ayrışsın)
+  // Temalar: "klasik" açık kâğıt; "ozel" koyu lake + altın (özel tema)
+  const TEMALAR = {
+    klasik: { PALET: ['#dcc89c', '#a9c4a5', '#c6b3d1', '#a7c4d8', '#e3b6a5', '#cfd0a0', '#9ec8bf', '#dbb58c', '#b9bfcc'],
+      MUREKKEP: [41, 38, 31], KAGIT: [243, 237, 226], OYUNCU: [[44, 71, 102], [196, 96, 47]], KARA: [138, 134, 126] },
+    ozel: { PALET: ['#8c7448', '#56705a', '#735a7a', '#46667a', '#80503f', '#727040', '#447068', '#7f6040', '#5d6175'],
+      MUREKKEP: [242, 230, 204], KAGIT: [24, 19, 15], OYUNCU: [[236, 228, 212], [176, 38, 64]], KARA: [96, 90, 80] },
+  };
+  let PALET, MUREKKEP, KAGIT, OYUNCU, KARA; // KARA: tarafsız kara taş (gri, oyuncu taşlarından ayrışsın)
+  function temaSec(ad) { ({ PALET, MUREKKEP, KAGIT, OYUNCU, KARA } = TEMALAR[ad] || TEMALAR.klasik); }
+  temaSec('klasik');
+  const ornekler = new Set();
   const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
   const karis = (a, b, t) => a.map((v, k) => Math.round(v + (b[k] - v) * t));
   const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -420,6 +427,7 @@
 
     new ResizeObserver(() => { if (etkin || onizleme) boyutla(); }).observe(tuval);
 
+    ornekler.add({ temaYenile: () => { if (tahta) kur(tahta); } });
     return Object.assign(api, {
       kur, guncelle, gorunum: gorunumSec, etkin: etkinlestir, boyutla,
       secimiBirak: () => { secili = -1; bilgiYaz(); ciz(); },
@@ -428,5 +436,5 @@
     });
   }
 
-  kok.Kup3B = { olustur };
+  kok.Kup3B = { olustur, tema(ad) { temaSec(ad); ornekler.forEach(o => o.temaYenile()); } };
 })(window);

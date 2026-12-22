@@ -1,5 +1,5 @@
 // Ağır hesapları arka planda yapar (bot hamlesi, günlük bulmaca): ekran donmasın.
-importScripts('motor.js?v=2612221200', 'bot.js?v=2612221200', 'motor3.js?v=2612221200', 'bot3.js?v=2612221200', 'usta.js?v=2612221200', 'bulmaca.js?v=2612221200');
+importScripts('motor.js?v=2612221245', 'bot.js?v=2612221245', 'motor3.js?v=2612221245', 'bot3.js?v=2612221245', 'usta.js?v=2612221245', 'bulmaca.js?v=2612221245');
 self.onmessage = e => {
   const m = e.data;
   let sonuc = null;

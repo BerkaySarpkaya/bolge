@@ -9,9 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="stil.css?v=2612221200">
+<link rel="stylesheet" href="stil.css?v=2612221245">
 </head>
 <body>
+<div class="yapraklar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div id="uygulama">
 
   <!-- KARŞILAMA / GİRİŞ -->
@@ -71,7 +72,8 @@
     <div class="ana-kaydir">
       <header class="ana-ust">
         <div>
-          <p class="selam">Merhaba, <b id="anaAd">Oyuncu</b></p>
+          <p class="ozel-rozet gizli" id="ozelRozet"><span>金</span> Sana özel sürüm</p>
+          <p class="selam"><span class="selam-on">Merhaba,</span> <b id="anaAd">Oyuncu</b></p>
           <p class="aciklama" id="anaAlt"></p>
         </div>
         <button class="rutbe-rozet" id="btnRutbe" aria-label="Profil">
@@ -309,6 +311,10 @@
         <ul id="gecmisListe" class="gecmis"></ul>
       </div>
 
+      <div class="secenekler gizli" id="ozelAyar">
+        <label class="anahtar"><input type="checkbox" id="chkOzel" checked><span class="kol"></span><span><b>Özel tema</b><small>Lake ve altın varak · sadece senin hesabında</small></span></label>
+      </div>
+
       <div class="dugmeler yatay">
         <button class="buton yalin" id="btnProfilSiralama">Sıralama</button>
         <button class="buton yalin" id="btnCikisYap">Çıkış yap</button>
@@ -425,15 +431,15 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
-<script src="config.js?v=2612221200"></script>
-<script src="motor.js?v=2612221200"></script>
-<script src="bot.js?v=2612221200"></script>
-<script src="motor3.js?v=2612221200"></script>
-<script src="bot3.js?v=2612221200"></script>
-<script src="kup3b.js?v=2612221200"></script>
-<script src="usta.js?v=2612221200"></script>
-<script src="bulmaca.js?v=2612221200"></script>
-<script src="arayuz.js?v=2612221200"></script>
-<script src="cevrimici.js?v=2612221200"></script>
+<script src="config.js?v=2612221245"></script>
+<script src="motor.js?v=2612221245"></script>
+<script src="bot.js?v=2612221245"></script>
+<script src="motor3.js?v=2612221245"></script>
+<script src="bot3.js?v=2612221245"></script>
+<script src="kup3b.js?v=2612221245"></script>
+<script src="usta.js?v=2612221245"></script>
+<script src="bulmaca.js?v=2612221245"></script>
+<script src="arayuz.js?v=2612221245"></script>
+<script src="cevrimici.js?v=2612221245"></script>
 </body>
 </html>

@@ -5,7 +5,8 @@
   const M = window.Motor, M3 = window.Motor3;
   const MM = () => ayar.boyut === 3 ? M3 : M; // düz tahta ya da küp motoru
   const $ = id => document.getElementById(id);
-  const RENK = ['Çivit', 'Kiremit'];
+  const RENK_KLASIK = ['Çivit', 'Kiremit'], RENK_OZEL = ['İnci', 'Lal'];
+  let RENK = RENK_KLASIK;
   const SEVIYE = { 1: 'Kolay', 2: 'Orta', 3: 'Zor', 4: 'Çok zor', 5: 'Usta', 6: 'Sensei', 7: 'Meijin' };
 
   let oyun = null;
@@ -74,6 +75,7 @@
     if (id === 'geri') id = oncekiEkran;
     if (id !== suankiEkran) { oncekiEkran = suankiEkran; suankiEkran = id; }
     document.querySelectorAll('.ekran').forEach(e => e.classList.toggle('aktif', e.id === id));
+    document.body.dataset.ekran = id;
     kupOyun.etkin(id === 'oyun' && ayar.boyut === 3);
     kupOnizleme.etkin(id === 'menu' && secim.boyut === '3');
     if (id === 'oyun') boyutla();
@@ -229,8 +231,10 @@
     $('ad1').textContent = ad(1);
   }
 
+  let oncekiSahip = null, oncekiOyun = null;
   function ciz(yeniHamle) {
     if (ayar.boyut === 3) { kupCiz(yeniHamle); return; }
+    if (oncekiOyun !== oyun || !yeniHamle) oncekiSahip = null;
     const t = oyun.tahta;
     const benimSiram = !rakipSirasi();
     const gecerli = new Set(benimSiram ? M.gecerliHamleler(oyun).map(([x, y]) => x + ',' + y) : []);
@@ -242,11 +246,21 @@
       for (const liste of p.diziler) for (const z of liste) for (let i = 0; i < z.n; i++) dizide.add((z.x + z.dx * i) + ',' + (z.y + z.dy * i));
     }
 
+    // Bu hamleyle sahibi değişen bölgeler mürekkep gibi boyansın
+    const degisen = new Set();
+    if (yeniHamle && oncekiSahip && !sisAcik()) p.sahip.forEach((s, b) => { if (s !== oncekiSahip[b] && (s === 0 || s === 1)) degisen.add(b); });
+    oncekiSahip = p.sahip.slice(); oncekiOyun = oyun;
     for (let y = 0; y < t.boy; y++) for (let x = 0; x < t.en; x++) {
       const b = t.bolge[y][x];
       if (b < 0) continue;
       const h = hucreEl[y][x];
       const k = x + ',' + y;
+      if (degisen.has(b)) {
+        h.classList.remove('murekkep'); void h.offsetWidth;
+        h.style.setProperty('--gecikme', (son ? Math.hypot(x - son.x, y - son.y) * 45 : 0) + 'ms');
+        h.classList.add('murekkep');
+        setTimeout(() => h.classList.remove('murekkep'), 1400);
+      }
       h.classList.toggle('gecerli', gecerli.has(k));
       h.classList.toggle('s0', oyun.sira === 0);
       h.classList.toggle('s1', oyun.sira === 1);
@@ -302,7 +316,12 @@
 
   function skorDurumCiz(p, benimSiram, son) {
     for (const i of [0, 1]) {
-      $('puan' + i).textContent = sisAcik() ? '?' : p.toplam[i];
+      const e = $('puan' + i), yeni = String(sisAcik() ? '?' : p.toplam[i]);
+      if (e.textContent !== yeni) {
+        const artti = +yeni > +e.textContent;
+        e.textContent = yeni;
+        if (artti) { e.classList.remove('zipla'); void e.offsetWidth; e.classList.add('zipla'); }
+      }
       $('kalan' + i).textContent = oyun.kalan[i];
       $('kart' + i).classList.toggle('sirada', !oyun.bitti && oyun.sira === i);
     }
@@ -377,6 +396,10 @@
     // Muhur animasyonu her seferinde yeniden oynasın
     const m = $('sonucMuhur'); m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
     $('sonuc').classList.add('aktif');
+    const benKazandim = ayar.mod === 'bulmaca' ? bulmaca.cozuldu
+      : ayar.mod === 'bot' ? p.kazanan === 1 - ayar.botOyuncu
+      : ayar.mod === 'online' ? p.kazanan === ayar.benim : p.kazanan >= 0;
+    if (benKazandim) setTimeout(kutla, 250);
   }
 
   function hamleSonrasi() {
@@ -392,7 +415,7 @@
   // Bot arka planda (Worker) düşünür; Worker açılamazsa aynı iş ana iş parçacığında yapılır.
   let botIsci = null, botIsNo = 0;
   try {
-    botIsci = new Worker('botIsci.js?v=2612221200');
+    botIsci = new Worker('botIsci.js?v=2612221245');
     botIsci.onerror = () => { botIsci = null; };
   } catch (e) { botIsci = null; }
   // İşçiye iş gönder; cevap gelince geri(sonuc). İşçi yoksa aynı iş burada yapılır.
@@ -593,6 +616,34 @@
     if (secim.boyut === '3') a.boyut = 3; else { a.sekil = secim.sekil; a.dizilis = secim.dizilis; }
     return a;
   }
+  // ---------- Kutlama ve tema ----------
+  // Kazanınca ekrana kâğıt parçaları (özel temada altın varak) saçılır
+  function kutla() {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const kap = document.createElement('div');
+    kap.className = 'kutlama';
+    const ozel = document.body.classList.contains('ozel');
+    const renkler = ozel ? ['#e9c96f', '#f6e3a6', '#c4972f', '#fff4d6', '#b02640'] : ['#2c4766', '#c4602f', '#b23a26', '#d8b88a', '#a9c4a5'];
+    for (let i = 0; i < 46; i++) {
+      const p = document.createElement('i');
+      const x = Math.random() * 100, dx = (Math.random() - 0.5) * 40, don = (Math.random() - 0.5) * 900;
+      p.style.cssText = `left:${x}%;background:${renkler[i % renkler.length]};--dx:${dx}vw;--don:${don}deg;` +
+        `animation-delay:${Math.random() * 350}ms;animation-duration:${1600 + Math.random() * 1300}ms;` +
+        `width:${6 + Math.random() * 7}px;height:${8 + Math.random() * 10}px;border-radius:${Math.random() < 0.4 ? '50%' : '2px'}`;
+      kap.appendChild(p);
+    }
+    document.body.appendChild(kap);
+    setTimeout(() => kap.remove(), 3400);
+  }
+  function temaUygula(ozel) {
+    document.body.classList.toggle('ozel', !!ozel);
+    RENK = ozel ? RENK_OZEL : RENK_KLASIK;
+    if (oyun && suankiEkran === 'oyun') { $('ad0').textContent = ad(0); $('ad1').textContent = ad(1); }
+    if (window.Kup3B && window.Kup3B.tema) window.Kup3B.tema(ozel ? 'ozel' : 'klasik');
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', ozel ? '#15110d' : '#f3ede2');
+  }
+
   // ---------- Günlük bulmaca ----------
   let bulmaca = null; // { veri, tarih, baslangic, not, cozuldu, kaydedildi }
   const isaretli = n => (n > 0 ? '+' : '') + n;
@@ -741,7 +792,7 @@
     e.classList.remove('gizli');
   }
   window.Arayuz = { ekranGoster, puanBildir, onlineGuncelle, secimleriAl, tahtaCiz, tik, hazirlikAc, secim, ayarlariOku,
-    suanki: () => suankiEkran, kup: kupOyun, oyun: () => oyun, bulmacaAltYaz, bulmacaVeri: () => bulmaca };
+    suanki: () => suankiEkran, kup: kupOyun, oyun: () => oyun, bulmacaAltYaz, bulmacaVeri: () => bulmaca, temaUygula, kutla };
 
   onizlemeCiz();
 })();
