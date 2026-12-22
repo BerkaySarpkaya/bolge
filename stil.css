@@ -497,3 +497,6 @@ body.ozel #uygulama { position: relative; z-index: 1; }
   100% { transform: translate(18px, 108vh) rotate(480deg); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { body.ozel .yapraklar { display: none; } }
+
+/* Kaydırılan sütunlarda öğeler ezilmesin (kısa ekranda alt şerit küçülüyordu) */
+.ana-kaydir > *, .menu-kaydir > *, .form-kap > * { flex-shrink: 0; }

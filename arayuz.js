@@ -415,7 +415,7 @@
   // Bot arka planda (Worker) düşünür; Worker açılamazsa aynı iş ana iş parçacığında yapılır.
   let botIsci = null, botIsNo = 0;
   try {
-    botIsci = new Worker('botIsci.js?v=2612221300');
+    botIsci = new Worker('botIsci.js?v=2612221325');
     botIsci.onerror = () => { botIsci = null; };
   } catch (e) { botIsci = null; }
   // İşçiye iş gönder; cevap gelince geri(sonuc). İşçi yoksa aynı iş burada yapılır.
