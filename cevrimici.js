@@ -233,6 +233,21 @@
     $('istG').textContent = ist.galibiyet || 0;
     $('istM').textContent = ist.maglubiyet || 0;
     $('istB').textContent = ist.beraberlik || 0;
+    // Bot karnesi (seçili tahta türü için)
+    const karne = (profil && profil.botKarne && profil.botKarne[boyut]) || {};
+    const kl = $('botKarneListe');
+    kl.textContent = '';
+    const seviyeler = Object.keys(karne).map(Number).sort((a, c) => a - c);
+    $('botKarneKutu').classList.toggle('gizli', !seviyeler.length);
+    for (const sv of seviyeler) {
+      const k = karne[sv];
+      const li = document.createElement('li');
+      const ad = document.createElement('span'); ad.textContent = SEVIYE_ADI[sv];
+      const sk = document.createElement('span'); sk.className = 'skor-kucuk';
+      sk.textContent = `${k.galibiyet || 0} G · ${k.maglubiyet || 0} M` + (k.beraberlik ? ` · ${k.beraberlik} B` : '');
+      li.append(ad, sk);
+      kl.appendChild(li);
+    }
     const liste = $('gecmisListe');
     liste.textContent = '';
     const g = (profil && profil.gecmis) || {};
@@ -243,7 +258,7 @@
       const li = document.createElement('li');
       li.className = k.sonuc;
       const sol = document.createElement('span');
-      sol.textContent = `${ETIKET[k.sonuc] || ''} · ${k.rakip}${k.boyut === 3 ? ' · küp' : ''}`;
+      sol.textContent = `${ETIKET[k.sonuc] || ''} · ${k.rakip}${k.boyut === 3 ? ' · küp' : ''}${k.geriAl ? ' · geri alındı' : ''}`;
       const sag = document.createElement('span');
       sag.className = 'skor-kucuk';
       sag.textContent = `${k.benim} – ${k.rakipPuan}` + (k.dereceli && typeof k.degisim === 'number' ? `  (${k.degisim >= 0 ? '+' : ''}${k.degisim})` : '');
@@ -580,6 +595,36 @@
     }).catch(err => console.error('İstatistik kaydedilemedi', err));
   }
 
+  // ---------- bot maçı kaydı ----------
+  // m: { boyut, seviye, seviyeAdi, benim, bot, kazanan: 'ben'|'bot'|'berabere', geriAl, kimlik }
+  const SEVIYE_ADI = { 1: 'Kolay', 2: 'Orta', 3: 'Zor', 4: 'Çok zor', 5: 'Usta', 6: 'Sensei', 7: 'Meijin' };
+  function botMaciKaydet(m) {
+    if (!kullanici || !db) return;
+    const sonuc = m.kazanan === 'berabere' ? 'beraberlik' : m.kazanan === 'ben' ? 'galibiyet' : 'maglubiyet';
+    const macId = 'bot_' + m.kimlik;
+    db.ref('profiller/' + kullanici.uid).transaction(pr => {
+      pr = pr || { ad: benimAdim(), adAnahtar: anahtarUret(benimAdim()) };
+      if (pr.gecmis && pr.gecmis[macId]) return; // zaten kaydedildi
+      const b = String(m.boyut), sv = String(m.seviye);
+      pr.botKarne = pr.botKarne || {};
+      pr.botKarne[b] = pr.botKarne[b] || {};
+      const k = pr.botKarne[b][sv] || { oyun: 0, galibiyet: 0, maglubiyet: 0, beraberlik: 0 };
+      k.oyun = (k.oyun || 0) + 1;
+      k[sonuc] = (k[sonuc] || 0) + 1;
+      pr.botKarne[b][sv] = k;
+      pr.gecmis = pr.gecmis || {};
+      pr.gecmis[macId] = { rakip: 'Bot · ' + SEVIYE_ADI[m.seviye], sonuc, benim: m.benim, rakipPuan: m.bot, tarih: Date.now(),
+        dereceli: false, boyut: m.boyut, bot: m.seviye, geriAl: !!m.geriAl };
+      const anahtarlar = Object.keys(pr.gecmis).sort((a, c) => pr.gecmis[a].tarih - pr.gecmis[c].tarih);
+      while (anahtarlar.length > 30) delete pr.gecmis[anahtarlar.shift()];
+      return pr;
+    }).then(r => {
+      if (!r.committed) return;
+      profil = r.snapshot.val();
+      anaCiz();
+    }).catch(err => console.error('Bot maçı kaydedilemedi', err));
+  }
+
   // ---------- düğmeler ----------
   $('btnGoogle').addEventListener('click', googleIle);
   $('btnEpostaGiris').addEventListener('click', () => { hata('karsilamaHata', ''); A().ekranGoster('giris'); });
@@ -605,6 +650,6 @@
     setTimeout(() => { $('btnKodKopyala').textContent = 'Kodu kopyala'; }, 1500);
   });
 
-  window.Cevrimici = { hamleGonder, rovans, odaKur, eslesmeBaslat, anaCiz, odadanCik: () => odadanCik(), rutbe };
+  window.Cevrimici = { botMaciKaydet, hamleGonder, rovans, odaKur, eslesmeBaslat, anaCiz, odadanCik: () => odadanCik(), rutbe };
   kur();
 })();

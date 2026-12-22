@@ -65,6 +65,12 @@
             },
             "$diger": {
               ".validate": false
+            },
+            "bot": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 7"
+            },
+            "geriAl": {
+              ".validate": "newData.isBoolean()"
             }
           }
         },
@@ -79,6 +85,29 @@
         },
         "dereceliOyun3": {
           ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "botKarne": {
+          "$b": {
+            ".validate": "$b == '2' || $b == '3'",
+            "$s": {
+              ".validate": "$s.matches(/^[1-7]$/)",
+              "oyun": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "galibiyet": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "maglubiyet": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "beraberlik": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "$diger": {
+                ".validate": false
+              }
+            }
+          }
         },
         "$diger": {
           ".validate": false

@@ -329,6 +329,13 @@
     html += satir('Toplam', p.toplam[0], p.toplam[1]);
     $('sonucTablo').innerHTML = html;
     $('sonucPuan').classList.add('gizli');
+    // Bot maçı bir kez kaydedilir (sonradan geri alıp yeniden bitirmek yeni kayıt açmaz)
+    if (ayar.mod === 'bot' && oyun.kimlik && !oyun.kaydedildi && window.Cevrimici && window.Cevrimici.botMaciKaydet) {
+      oyun.kaydedildi = true;
+      const ben = 1 - ayar.botOyuncu;
+      window.Cevrimici.botMaciKaydet({ boyut: ayar.boyut === 3 ? 3 : 2, seviye: ayar.seviye, benim: p.toplam[ben], bot: p.toplam[ayar.botOyuncu],
+        kazanan: p.kazanan === -1 ? 'berabere' : p.kazanan === ben ? 'ben' : 'bot', geriAl: !!oyun.geriAlindi, kimlik: oyun.kimlik });
+    }
     $('btnYeni').textContent = ayar.mod === 'online' ? (ayar.dereceli ? 'Yeni eşleşme' : 'Rövanş') : 'Yeni oyun';
     // Muhur animasyonu her seferinde yeniden oynasın
     const m = $('sonucMuhur'); m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
@@ -346,7 +353,7 @@
   // Bot arka planda (Worker) düşünür; Worker açılamazsa aynı iş ana iş parçacığında yapılır.
   let botIsci = null, botIsNo = 0;
   try {
-    botIsci = new Worker('botIsci.js?v=2612211900');
+    botIsci = new Worker('botIsci.js?v=2612220930');
     botIsci.onerror = () => { botIsci = null; };
   } catch (e) { botIsci = null; }
   function botHamlesiIste(no, geri) {
@@ -399,6 +406,8 @@
     ayar.dizilis = secim.dizilis;
     ayar.boyut = secim.boyut === '3' ? 3 : 2;
     oyun = MM().yeniOyun(onizlemeTohum, ayar); // menüde görülen tahta oynanır
+    oyun.kimlik = `${oyun.tohum}_${Date.now()}`; // bot maçı kaydı için
+    oyun.geriAlindi = false;
     onizlemeTohum = yeniTohum();
     onizlemeCiz();
     $('sonuc').classList.remove('aktif');
@@ -458,7 +467,9 @@
     } else {
       h.pop();
     }
+    const { kimlik, kaydedildi } = oyun;
     oyun = MM().yenidenKur(oyun.tohum, h, ayar);
+    Object.assign(oyun, { kimlik, kaydedildi, geriAlindi: true });
     $('sonuc').classList.remove('aktif');
     ciz(false);
     botuCalistir();
