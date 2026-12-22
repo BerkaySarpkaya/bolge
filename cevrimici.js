@@ -116,8 +116,7 @@
     hata('karsilamaHata', '');
     document.querySelectorAll('.mod-kart[data-mod="dereceli"], .mod-kart[data-mod="online"]').forEach(k => { k.disabled = true; });
     $('btnRutbe').classList.add('gizli');
-    $('anaIstatistik').classList.add('gizli');
-    $('btnCikisYap').classList.add('gizli');
+    $('btnProfil').classList.add('gizli');
     $('btnSiralama').classList.add('gizli');
     $('anaAd').textContent = 'misafir';
     $('anaAlt').textContent = 'Bu sayfada çevrimiçi oyun kapalı.';
@@ -232,41 +231,119 @@
     $('anaAlt').textContent = dOyun ? `${boyut === 3 ? 'Küpte' : 'Düz tahtada'} ${dOyun} dereceli maç` : (boyut === 3 ? 'Küpte henüz dereceli maç yok' : 'Henüz dereceli maç yok');
     if (A().bulmacaAltYaz) A().bulmacaAltYaz(profil && profil.bulmaca);
     const ist = (profil && profil.istatistik) || {};
+    const bk = (profil && profil.botKarne) || {};
+    let botOyun = 0;
+    for (const b of Object.values(bk)) for (const k of Object.values(b || {})) botOyun += k.oyun || 0;
+    const bul = (profil && profil.bulmaca) || {};
+    const parca = [];
+    if (ist.oyun) parca.push(`${ist.oyun} rakip maçı`);
+    if (botOyun) parca.push(`${botOyun} bot maçı`);
+    if (bul.toplam) parca.push(`${bul.toplam} bulmaca`);
+    $('anaOzetAlt').textContent = parca.length ? parca.join(' · ') : 'Rütbeler, istatistik, maç geçmişi';
+    if (A().suanki && A().suanki() === 'profil') profilCiz();
+  }
+
+  // ---------- profil sayfası ----------
+  const iki = n => String(n).padStart(2, '0');
+  function tarihYaz(t) {
+    const d = new Date(t), simdi = new Date();
+    const gun = Math.round((new Date(simdi.toDateString()) - new Date(d.toDateString())) / 864e5);
+    if (gun === 0) return `bugün ${iki(d.getHours())}:${iki(d.getMinutes())}`;
+    if (gun === 1) return 'dün';
+    if (gun < 7) return `${gun} gün önce`;
+    return `${d.getDate()}.${iki(d.getMonth() + 1)}.${d.getFullYear()}`;
+  }
+  function profilAc() {
+    if (!kullanici) return;
+    $('prfAdForm').classList.add('gizli');
+    $('prfAdSatir').classList.remove('gizli');
+    $('prfAdNot').textContent = 'Rakiplerin ve sıralama bu adı görür';
+    profilCiz();
+    A().ekranGoster('profil');
+    // Başka cihazda oynanan maçlar da görünsün: profili tazele
+    db.ref('profiller/' + kullanici.uid).get().then(sn => { if (sn.val()) { profil = sn.val(); profilCiz(); anaCiz(); } }).catch(() => {});
+  }
+  function profilCiz() {
+    $('prfAd').textContent = benimAdim();
+    $('prfHanko').textContent = (benimAdim().trim()[0] || '盤').toLocaleUpperCase('tr');
+    for (const b of [2, 3]) {
+      const p = puanim(b);
+      $('prfRutbe' + b).textContent = rutbe(p);
+      $('prfPuan' + b).textContent = p + ' puan';
+      const n = (profil && profil['dereceliOyun' + b]) || 0;
+      $('prfOyun' + b).textContent = n ? `${n} dereceli maç` : 'henüz dereceli maç yok';
+    }
+    // Bulmaca serisi: profil ya da bu cihazdaki kayıt (hangisi daha doluysa)
+    let bul = (profil && profil.bulmaca) || {};
+    try { const y = JSON.parse(localStorage.getItem('bolge_bulmaca')) || {}; if ((y.toplam || 0) > (bul.toplam || 0)) bul = y; } catch (e) { /* yok */ }
+    const bugun = new Date(), dun = new Date(); dun.setDate(dun.getDate() - 1);
+    const g = d => `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`;
+    $('prfSeri').textContent = (bul.son === g(bugun) || bul.son === g(dun)) ? (bul.seri || 0) : 0;
+    $('prfEnUzun').textContent = bul.enUzun || 0;
+    $('prfToplam').textContent = bul.toplam || 0;
+    const ist = (profil && profil.istatistik) || {};
     $('istOyun').textContent = ist.oyun || 0;
     $('istG').textContent = ist.galibiyet || 0;
     $('istM').textContent = ist.maglubiyet || 0;
     $('istB').textContent = ist.beraberlik || 0;
-    // Bot karnesi (seçili tahta türü için)
-    const karne = (profil && profil.botKarne && profil.botKarne[boyut]) || {};
+    // Bot karnesi: iki tahta türü birlikte
     const kl = $('botKarneListe');
     kl.textContent = '';
-    const seviyeler = Object.keys(karne).map(Number).sort((a, c) => a - c);
-    $('botKarneKutu').classList.toggle('gizli', !seviyeler.length);
-    for (const sv of seviyeler) {
-      const k = karne[sv];
-      const li = document.createElement('li');
-      const ad = document.createElement('span'); ad.textContent = SEVIYE_ADI[sv];
-      const sk = document.createElement('span'); sk.className = 'skor-kucuk';
-      sk.textContent = `${k.galibiyet || 0} G · ${k.maglubiyet || 0} M` + (k.beraberlik ? ` · ${k.beraberlik} B` : '');
-      li.append(ad, sk);
-      kl.appendChild(li);
+    let satir = 0;
+    for (const b of ['2', '3']) {
+      const karne = (profil && profil.botKarne && profil.botKarne[b]) || {};
+      for (const sv of Object.keys(karne).map(Number).sort((a, c) => a - c)) {
+        const k = karne[sv];
+        const li = document.createElement('li');
+        const ad = document.createElement('span'); ad.textContent = SEVIYE_ADI[sv] + (b === '3' ? ' · küp' : '');
+        const sk = document.createElement('span'); sk.className = 'skor-kucuk';
+        sk.textContent = `${k.galibiyet || 0} G · ${k.maglubiyet || 0} M` + (k.beraberlik ? ` · ${k.beraberlik} B` : '');
+        li.append(ad, sk);
+        kl.appendChild(li);
+        satir++;
+      }
     }
+    $('botKarneKutu').classList.toggle('gizli', !satir);
     const liste = $('gecmisListe');
     liste.textContent = '';
-    const g = (profil && profil.gecmis) || {};
-    const kayitlar = Object.values(g).sort((a, b) => b.tarih - a.tarih).slice(0, 8);
+    const gm = (profil && profil.gecmis) || {};
+    const kayitlar = Object.values(gm).sort((a, b) => b.tarih - a.tarih).slice(0, 20);
     $('gecmisKutu').classList.toggle('gizli', !kayitlar.length);
     const ETIKET = { galibiyet: 'Kazandın', maglubiyet: 'Kaybettin', beraberlik: 'Berabere' };
     for (const k of kayitlar) {
       const li = document.createElement('li');
       li.className = k.sonuc;
       const sol = document.createElement('span');
-      sol.textContent = `${ETIKET[k.sonuc] || ''} · ${k.rakip}${k.boyut === 3 ? ' · küp' : ''}${k.geriAl ? ' · geri alındı' : ''}`;
+      const ust = document.createElement('b'); ust.textContent = `${ETIKET[k.sonuc] || ''} · ${k.rakip}`;
+      const alt = document.createElement('small');
+      alt.textContent = [tarihYaz(k.tarih), k.dereceli ? 'dereceli' : '', k.boyut === 3 ? 'küp' : '', k.geriAl ? 'geri alındı' : ''].filter(Boolean).join(' · ');
+      sol.append(ust, alt);
       const sag = document.createElement('span');
       sag.className = 'skor-kucuk';
       sag.textContent = `${k.benim} – ${k.rakipPuan}` + (k.dereceli && typeof k.degisim === 'number' ? `  (${k.degisim >= 0 ? '+' : ''}${k.degisim})` : '');
       li.append(sol, sag);
       liste.appendChild(li);
+    }
+  }
+  async function adDegistir(ham) {
+    ham = String(ham || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+    if (!ham) { $('prfAdNot').textContent = 'Ad boş olamaz'; return; }
+    if (adAnahtari(ham).length < 1) { $('prfAdNot').textContent = 'Adda en az bir harf ya da rakam olmalı'; return; }
+    $('prfAdNot').textContent = 'Kaydediliyor…';
+    try {
+      const guncel = { ad: ham, adAnahtar: anahtarUret(ham) };
+      await db.ref('profiller/' + kullanici.uid).update(guncel);
+      Object.assign(profil = profil || {}, guncel);
+      for (const b of [2, 3]) {
+        if ((profil['dereceliOyun' + b] || 0) > 0) await db.ref(`siralama/${b}/${kullanici.uid}/ad`).set(ham).catch(() => {});
+      }
+      try { await kullanici.updateProfile({ displayName: ham }); } catch (e) { /* önemsiz */ }
+      $('prfAdForm').classList.add('gizli');
+      $('prfAdSatir').classList.remove('gizli');
+      $('prfAdNot').textContent = 'Kaydedildi · yeni maçlarda bu ad görünür';
+      anaCiz(); profilCiz();
+    } catch (err) {
+      $('prfAdNot').textContent = firebaseHatasi(err);
     }
   }
 
@@ -673,7 +750,16 @@
   $('btnBeklemeIptal').addEventListener('click', () => { odadanCik(); A().ekranGoster('lobi'); });
   $('btnEslesmeIptal').addEventListener('click', () => { eslesmeBitir(); A().ekranGoster('ana'); });
   $('btnSiralama').addEventListener('click', siralamaAc);
-  $('btnRutbe').addEventListener('click', () => { if (hazir) siralamaAc(); });
+  $('btnRutbe').addEventListener('click', () => { if (hazir) profilAc(); });
+  $('btnProfil').addEventListener('click', () => { if (hazir) profilAc(); });
+  $('btnProfilSiralama').addEventListener('click', siralamaAc);
+  $('btnAdDegis').addEventListener('click', () => {
+    $('prfAdSatir').classList.add('gizli');
+    $('prfAdForm').classList.remove('gizli');
+    $('prfAdGiris').value = benimAdim();
+    $('prfAdGiris').focus();
+  });
+  $('prfAdForm').addEventListener('submit', e => { e.preventDefault(); adDegistir($('prfAdGiris').value); });
   $('segSiraBoyut').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     $('segSiraBoyut').querySelectorAll('button').forEach(x => x.classList.toggle('secili', x === b));
