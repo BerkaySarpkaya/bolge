@@ -109,6 +109,23 @@
             }
           }
         },
+        "bulmaca": {
+          "son": {
+            ".validate": "newData.isString() && newData.val().length == 10"
+          },
+          "seri": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "enUzun": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "toplam": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "$diger": {
+            ".validate": false
+          }
+        },
         "$diger": {
           ".validate": false
         }

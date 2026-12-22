@@ -101,21 +101,23 @@
     if (k.disabled) return;
     if (mod === 'dereceli') { window.Cevrimici && window.Cevrimici.eslesmeBaslat(+secim.boyut); return; }
     if (mod === 'online') { ekranGoster('lobi'); return; }
+    if (mod === 'bulmaca') { bulmacaAc(); return; }
     hazirlikAc(mod);
   }));
 
   // Çevrimiçi oyunda isimler odadan gelir
   let onlineAdlar = ['', ''];
   function ad(i) {
+    if (ayar.mod === 'bulmaca') return i === ayar.benim ? 'Sen' : 'Usta';
     if (ayar.mod === 'online') return i === ayar.benim ? 'Sen' : (onlineAdlar[i] || 'Rakip');
     if (ayar.mod !== 'bot') return RENK[i];
     return i === ayar.botOyuncu ? `Bot · ${SEVIYE[ayar.seviye]}` : 'Sen';
   }
-  const botSirasi = () => ayar.mod === 'bot' && oyun && !oyun.bitti && oyun.sira === ayar.botOyuncu;
+  const botSirasi = () => !!oyun && !oyun.bitti && ((ayar.mod === 'bot' && oyun.sira === ayar.botOyuncu) || (ayar.mod === 'bulmaca' && oyun.sira !== ayar.benim));
   const rakipSirasi = () => !!oyun && !oyun.bitti && (botSirasi() || (ayar.mod === 'online' && oyun.sira !== ayar.benim));
   let onlineNot = ''; // örn. "Rakibin bağlantısı koptu" 
   // Sis modunda ekrana bakan oyuncu: bota karşı sen, çevrimiçi sen, aynı telefonda sırası gelen
-  const goren = () => ayar.mod === 'bot' ? 1 - ayar.botOyuncu : ayar.mod === 'online' ? ayar.benim : oyun.sira;
+  const goren = () => ayar.mod === 'bot' ? 1 - ayar.botOyuncu : (ayar.mod === 'online' || ayar.mod === 'bulmaca') ? ayar.benim : oyun.sira;
   const sisAcik = () => !!(ayar.sis && oyun && !oyun.bitti);
   function sisteGizli(v, sonMu) { return sisAcik() && v >= 0 && v !== goren() && !sonMu; }
 
@@ -206,6 +208,7 @@
     $('tahtaKap').classList.toggle('kup-modu', kup);
     $('ad0').textContent = ad(0);
     $('ad1').textContent = ad(1);
+    if (ayar.mod === 'bulmaca') { $('kurallarSatiri').textContent = `Günlük bulmaca · ${bulmaca.tarih} · son ${bulmaca.veri.kalan} hamle`; }
     if (kup) {
       kupOyun.kur(oyun.tahta);
       kupOyun.etkin(suankiEkran === 'oyun');
@@ -217,6 +220,7 @@
     }
     hucreEl = tahtaCiz($('tahta'), oyun.tahta, true);
     boyutla();
+    if (ayar.mod === 'bulmaca') return;
     const kurallar = [ayar.sekil === 'dikdortgen' ? 'Dikdörtgen bölgeler' : 'Serbest bölgeler', ayar.dizilis === 'kare' ? '8×8' : 'serbest tahta'];
     if (ayar.alanBonusu) kurallar.push('alan');
     if (ayar.cizgiBonusu) kurallar.push('çizgi');
@@ -310,7 +314,8 @@
     d.textContent = '';
     if (oyun.bitti) d.textContent = 'Oyun bitti';
     else if (onlineNot) d.textContent = onlineNot;
-    else if (botSirasi()) { d.textContent = 'Bot düşünüyor'; const s = document.createElement('span'); s.className = 'nokta-anim'; d.appendChild(s); }
+    else if (ayar.mod === 'bulmaca' && !botSirasi()) d.textContent = bulmaca.not || `Hedef: ${hedefYazi(bulmaca.veri.hedef)} · rakip kusursuz oynar`;
+    else if (botSirasi()) { d.textContent = ayar.mod === 'bulmaca' ? 'Usta düşünüyor' : 'Bot düşünüyor'; const s = document.createElement('span'); s.className = 'nokta-anim'; d.appendChild(s); }
     else if (ayar.mod === 'online' && oyun.sira !== ayar.benim) { d.textContent = `${ad(oyun.sira)} düşünüyor`; const s = document.createElement('span'); s.className = 'nokta-anim'; d.appendChild(s); }
     else if (!son) d.textContent = ayar.mod === 'arkadas' ? `${ad(oyun.sira)} başlıyor · ilk taş istediğin yere` : 'Sen başlıyorsun · ilk taş istediğin yere';
     else d.textContent = (ayar.mod === 'arkadas' ? `Sıra ${ad(oyun.sira)}` : 'Sıra sende') + (kup ? ' · halkalı noktalardan birini seç' : ' · halkalı hücrelerden birini seç');
@@ -327,9 +332,17 @@
     else if (ayar.mod === 'bot') { const bot = p.kazanan === ayar.botOyuncu; baslik = bot ? 'Bot kazandı' : 'Kazandın'; if (bot) muhur = '負'; }
     else if (ayar.mod === 'online') { const ben = p.kazanan === ayar.benim; baslik = ben ? 'Kazandın' : `${ad(p.kazanan)} kazandı`; if (!ben) muhur = '負'; }
     else baslik = `${RENK[p.kazanan]} kazandı`;
+    let sebepYazi = sebep;
+    if (ayar.mod === 'bulmaca') {
+      const fark = p.toplam[ayar.benim] - p.toplam[1 - ayar.benim];
+      bulmaca.cozuldu = fark >= bulmaca.veri.hedef;
+      baslik = bulmaca.cozuldu ? 'Çözdün' : 'Olmadı';
+      muhur = bulmaca.cozuldu ? '解' : '負';
+      sebepYazi = `Sonuç ${isaretli(fark)}, hedef ${isaretli(bulmaca.veri.hedef)}.`;
+    }
     $('sonucMuhur').textContent = muhur;
     $('sonucBaslik').textContent = baslik;
-    $('sonucSebep').textContent = sebep;
+    $('sonucSebep').textContent = sebepYazi;
     const say = i => p.sahip.filter(s => s === i).length;
     const satir = (et, a, b) => `<tr><td>${et}</td><td>${a}</td><td>${b}</td></tr>`;
     let html = `<tr><th></th><th style="color:var(--o0)">${ad(0)}</th><th style="color:var(--o1)">${ad(1)}</th></tr>`;
@@ -353,7 +366,14 @@
       window.Cevrimici.botMaciKaydet({ boyut: ayar.boyut === 3 ? 3 : 2, seviye: ayar.seviye, benim: p.toplam[ben], bot: p.toplam[ayar.botOyuncu],
         kazanan: p.kazanan === -1 ? 'berabere' : p.kazanan === ben ? 'ben' : 'bot', geriAl: !!oyun.geriAlindi, kimlik: oyun.kimlik });
     }
-    $('btnYeni').textContent = ayar.mod === 'online' ? (ayar.dereceli ? 'Yeni eşleşme' : 'Rövanş') : 'Yeni oyun';
+    $('btnYeni').textContent = ayar.mod === 'bulmaca' ? (bulmaca.cozuldu ? 'Ana sayfa' : 'Tekrar dene')
+      : ayar.mod === 'online' ? (ayar.dereceli ? 'Yeni eşleşme' : 'Rövanş') : 'Yeni oyun';
+    if (ayar.mod === 'bulmaca' && bulmaca.cozuldu && !bulmaca.kaydedildi) {
+      bulmaca.kaydedildi = true;
+      const k = bulmacaSerisiYaz(bulmaca.tarih);
+      puanBildirMetin(`Seri: ${k.seri} gün · en uzun ${k.enUzun}`, true);
+      if (window.Cevrimici && window.Cevrimici.bulmacaKaydet) window.Cevrimici.bulmacaKaydet(bulmaca.tarih);
+    }
     // Muhur animasyonu her seferinde yeniden oynasın
     const m = $('sonucMuhur'); m.style.animation = 'none'; void m.offsetWidth; m.style.animation = '';
     $('sonuc').classList.add('aktif');
@@ -361,6 +381,7 @@
 
   function hamleSonrasi() {
     saatHamle();
+    bulmacaKontrol();
     tik(oyun.hamleler[oyun.hamleler.length - 1].oyuncu === 1);
     if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* yok */ } }
     ciz(true);
@@ -371,10 +392,13 @@
   // Bot arka planda (Worker) düşünür; Worker açılamazsa aynı iş ana iş parçacığında yapılır.
   let botIsci = null, botIsNo = 0;
   try {
-    botIsci = new Worker('botIsci.js?v=2612221030');
+    botIsci = new Worker('botIsci.js?v=2612221130');
     botIsci.onerror = () => { botIsci = null; };
   } catch (e) { botIsci = null; }
-  function botHamlesiIste(no, geri) {
+  // İşçiye iş gönder; cevap gelince geri(sonuc). İşçi yoksa aynı iş burada yapılır.
+  let isNo = 1e6;
+  function isciIste(mesaj, geri) {
+    const no = mesaj.no != null ? mesaj.no : ++isNo;
     if (botIsci) {
       const dinle = e => {
         if (e.data.no !== no) return;
@@ -382,10 +406,22 @@
         geri(e.data.hamle);
       };
       botIsci.addEventListener('message', dinle);
-      botIsci.postMessage({ no, durum: oyun, seviye: ayar.seviye, ayar: { alanBonusu: ayar.alanBonusu, cizgiBonusu: ayar.cizgiBonusu } });
+      botIsci.postMessage(Object.assign({}, mesaj, { no }));
       return;
     }
-    geri(window.BotSec(oyun, ayar.seviye, ayar));
+    setTimeout(() => {
+      const B = window.Bulmaca;
+      let s = null;
+      try {
+        s = mesaj.islem === 'bulmaca' ? B.uret(mesaj.tarih) : mesaj.islem === 'rakip' ? B.rakipHamlesi(mesaj.durum)
+          : mesaj.islem === 'deger' ? B.deger(mesaj.durum) : window.BotSec(mesaj.durum, mesaj.seviye, mesaj.ayar);
+      } catch (e) { s = null; }
+      geri(s);
+    }, 30);
+  }
+  function botHamlesiIste(no, geri) {
+    if (ayar.mod === 'bulmaca') { isciIste({ no, islem: 'rakip', durum: oyun }, r => geri(r ? r.hucre : null)); return; }
+    isciIste({ no, durum: oyun, seviye: ayar.seviye, ayar: { alanBonusu: ayar.alanBonusu, cizgiBonusu: ayar.cizgiBonusu, karaTas: ayar.karaTas } }, geri);
   }
   function botuCalistir() {
     clearTimeout(botZamanlayici);
@@ -407,6 +443,7 @@
   }
 
   function geriAlinabilir() {
+    if (ayar.mod === 'bulmaca') return !!oyun && oyun.hamleler.length > bulmaca.baslangic;
     if (!oyun || !oyun.hamleler.length || ayar.mod === 'online' || ayar.sure || oyun.bitti && oyun.sureKaybeden != null) return false;
     if (ayar.mod !== 'bot') return true;
     return oyun.hamleler.some(h => h.oyuncu !== ayar.botOyuncu);
@@ -479,6 +516,7 @@
 
   $('btnGeri').addEventListener('click', () => {
     if (!geriAlinabilir()) return;
+    if (ayar.mod === 'bulmaca') { bulmacaBaslat(); return; } // bulmacada geri al = baştan
     clearTimeout(botZamanlayici);
     const h = oyun.hamleler.slice();
     if (ayar.mod === 'bot') {
@@ -499,6 +537,7 @@
   $('btnBasla').addEventListener('click', baslat);
   $('btnYeni').addEventListener('click', () => {
     $('sonuc').classList.remove('aktif');
+    if (ayar.mod === 'bulmaca') { if (bulmaca.cozuldu) ekranGoster('ana'); else bulmacaBaslat(); return; }
     if (ayar.mod === 'online' && ayar.dereceli) window.Cevrimici.eslesmeBaslat(ayar.boyut || 2);
     else if (ayar.mod === 'online') window.Cevrimici.rovans();
     else ekranGoster('menu');
@@ -554,6 +593,76 @@
     if (secim.boyut === '3') a.boyut = 3; else { a.sekil = secim.sekil; a.dizilis = secim.dizilis; }
     return a;
   }
+  // ---------- Günlük bulmaca ----------
+  let bulmaca = null; // { veri, tarih, baslangic, not, cozuldu, kaydedildi }
+  const isaretli = n => (n > 0 ? '+' : '') + n;
+  const hedefYazi = h => h > 0 ? `en az ${h} farkla kazan` : h === 0 ? 'berabere bitir' : `en fazla ${-h} farkla kaybet`;
+  const iki = n => String(n).padStart(2, '0');
+  function bugun() { const d = new Date(); return `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`; }
+  function bulmacaAc() {
+    const tarih = bugun();
+    if (bulmaca && bulmaca.tarih === tarih && bulmaca.veri) { bulmacaBaslat(); return; }
+    $('bulmacaAlt').textContent = 'Hazırlanıyor…';
+    isciIste({ islem: 'bulmaca', tarih }, veri => {
+      bulmacaAltYaz();
+      if (!veri) { $('bulmacaAlt').textContent = 'Bugünkü bulmaca üretilemedi'; return; }
+      bulmaca = { veri, tarih };
+      bulmacaBaslat();
+    });
+  }
+  function bulmacaBaslat() {
+    const v = bulmaca.veri;
+    clearTimeout(botZamanlayici); botIsNo++;
+    Object.assign(ayar, { mod: 'bulmaca', boyut: 2, sekil: v.ayar.sekil, dizilis: v.ayar.dizilis, alanBonusu: false, cizgiBonusu: false,
+      sis: false, karaTas: false, sure: 0, ek: 0, benim: v.sira });
+    oyun = M.yenidenKur(v.tohum, v.hamleler, ayar);
+    Object.assign(bulmaca, { baslangic: v.hamleler.length, not: '', cozuldu: !!bulmaca.cozuldu });
+    saat = null;
+    $('sonuc').classList.remove('aktif');
+    ekranGoster('oyun');
+    tahtaKur();
+    ciz(false);
+  }
+  // Her hamlenden sonra: hedef hâlâ tutturulabilir mi? (kesin çözümle)
+  function bulmacaKontrol() {
+    if (ayar.mod !== 'bulmaca' || oyun.bitti) return;
+    const son = oyun.hamleler[oyun.hamleler.length - 1];
+    if (son.oyuncu !== ayar.benim) return;
+    const buOyun = oyun, n = oyun.hamleler.length;
+    isciIste({ islem: 'deger', durum: oyun }, v => {
+      if (v == null || buOyun !== oyun || oyun.hamleler.length < n) return;
+      const enIyi = -v; // rakip açısından değer, bizim için ters
+      bulmaca.not = enIyi < bulmaca.veri.hedef ? `Bu hamleyle en iyi sonuç artık ${isaretli(enIyi)} (hedef ${isaretli(bulmaca.veri.hedef)}) · ↺ ile baştan dene` : '';
+      if (!oyun.bitti) ciz(false);
+    });
+  }
+  // Seri: bu cihazda tutulur, girişliyse profile de yazılır
+  function bulmacaKaydi() { try { return JSON.parse(localStorage.getItem('bolge_bulmaca')) || {}; } catch (e) { return {}; } }
+  function seriHesapla(k, tarih) {
+    if (k.son === tarih) return k;
+    const dun = new Date(tarih + 'T12:00:00'); dun.setDate(dun.getDate() - 1);
+    const dunS = `${dun.getFullYear()}-${iki(dun.getMonth() + 1)}-${iki(dun.getDate())}`;
+    const seri = k.son === dunS ? (k.seri || 0) + 1 : 1;
+    return { son: tarih, seri, enUzun: Math.max(seri, k.enUzun || 0), toplam: (k.toplam || 0) + 1 };
+  }
+  function bulmacaSerisiYaz(tarih) {
+    const k = seriHesapla(bulmacaKaydi(), tarih);
+    try { localStorage.setItem('bolge_bulmaca', JSON.stringify(k)); } catch (e) { /* yok */ }
+    bulmacaAltYaz();
+    return k;
+  }
+  function bulmacaAltYaz(profilKaydi) {
+    const yerel = bulmacaKaydi();
+    const k = profilKaydi && (profilKaydi.toplam || 0) >= (yerel.toplam || 0) ? profilKaydi : yerel;
+    const t = bugun();
+    let seri = k.seri || 0;
+    const dun = new Date(); dun.setDate(dun.getDate() - 1);
+    const dunS = `${dun.getFullYear()}-${iki(dun.getMonth() + 1)}-${iki(dun.getDate())}`;
+    if (k.son !== t && k.son !== dunS) seri = 0;
+    $('bulmacaAlt').textContent = k.son === t ? `Bugünkü çözüldü · seri ${seri} gün` : seri ? `Seri ${seri} gün · bugünkü seni bekliyor` : 'Her gün herkese aynı oyun sonu';
+  }
+  bulmacaAltYaz();
+
   // ---------- Zamanlı maç ----------
   // İlk hamle saatsiz; saatler ilk taştan sonra işlemeye başlar. Her hamlede hamleyi yapana ek süre eklenir.
   // Bota karşı sadece insanın saati işler.
@@ -621,6 +730,10 @@
   }, 250);
 
   // Dereceli maç sonrası puan değişimi (sonuç penceresinde)
+  function puanBildirMetin(metin, arti) {
+    const e = $('sonucPuan');
+    e.textContent = metin; e.classList.toggle('arti', !!arti); e.classList.remove('gizli');
+  }
   function puanBildir(degisim, puan, rutbeAdi) {
     const e = $('sonucPuan');
     e.textContent = `${degisim >= 0 ? '+' : ''}${degisim} puan · ${puan} · ${rutbeAdi}`;
@@ -628,7 +741,7 @@
     e.classList.remove('gizli');
   }
   window.Arayuz = { ekranGoster, puanBildir, onlineGuncelle, secimleriAl, tahtaCiz, tik, hazirlikAc, secim, ayarlariOku,
-    suanki: () => suankiEkran, kup: kupOyun, oyun: () => oyun };
+    suanki: () => suankiEkran, kup: kupOyun, oyun: () => oyun, bulmacaAltYaz, bulmacaVeri: () => bulmaca };
 
   onizlemeCiz();
 })();

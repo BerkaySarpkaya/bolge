@@ -230,6 +230,7 @@
     $('anaPuan').textContent = p;
     const dOyun = (profil && profil['dereceliOyun' + boyut]) || 0;
     $('anaAlt').textContent = dOyun ? `${boyut === 3 ? 'Küpte' : 'Düz tahtada'} ${dOyun} dereceli maç` : (boyut === 3 ? 'Küpte henüz dereceli maç yok' : 'Henüz dereceli maç yok');
+    if (A().bulmacaAltYaz) A().bulmacaAltYaz(profil && profil.bulmaca);
     const ist = (profil && profil.istatistik) || {};
     $('istOyun').textContent = ist.oyun || 0;
     $('istG').textContent = ist.galibiyet || 0;
@@ -641,6 +642,24 @@
     }).catch(err => console.error('Bot maçı kaydedilemedi', err));
   }
 
+  // ---------- günlük bulmaca serisi ----------
+  function bulmacaKaydet(tarih) {
+    if (!kullanici || !db) return;
+    db.ref('profiller/' + kullanici.uid + '/bulmaca').transaction(k => {
+      k = k || {};
+      if (k.son === tarih) return; // bugün zaten sayıldı
+      const dun = new Date(tarih + 'T12:00:00'); dun.setDate(dun.getDate() - 1);
+      const iki = n => String(n).padStart(2, '0');
+      const dunS = `${dun.getFullYear()}-${iki(dun.getMonth() + 1)}-${iki(dun.getDate())}`;
+      const seri = k.son === dunS ? (k.seri || 0) + 1 : 1;
+      return { son: tarih, seri, enUzun: Math.max(seri, k.enUzun || 0), toplam: (k.toplam || 0) + 1 };
+    }).then(r => {
+      if (!r.committed || !profil) return;
+      profil.bulmaca = r.snapshot.val();
+      anaCiz();
+    }).catch(err => console.error('Bulmaca serisi kaydedilemedi', err));
+  }
+
   // ---------- düğmeler ----------
   $('btnGoogle').addEventListener('click', googleIle);
   $('btnEpostaGiris').addEventListener('click', () => { hata('karsilamaHata', ''); A().ekranGoster('giris'); });
@@ -666,6 +685,6 @@
     setTimeout(() => { $('btnKodKopyala').textContent = 'Kodu kopyala'; }, 1500);
   });
 
-  window.Cevrimici = { sureBitti, botMaciKaydet, hamleGonder, rovans, odaKur, eslesmeBaslat, anaCiz, odadanCik: () => odadanCik(), rutbe };
+  window.Cevrimici = { bulmacaKaydet, sureBitti, botMaciKaydet, hamleGonder, rovans, odaKur, eslesmeBaslat, anaCiz, odadanCik: () => odadanCik(), rutbe };
   kur();
 })();
