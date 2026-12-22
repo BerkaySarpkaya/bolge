@@ -386,96 +386,97 @@ button { font-family: inherit; }
 .yapraklar { display: none; }
 
 /* ======================================================================
-   ÖZEL TEMA: lake (urushi) ve altın varak (kinpaku). Tek bir hesaba açılır.
+   ÖZEL TEMA: toz pembe, bej ve porselen. Tek bir hesaba açılır.
    ====================================================================== */
 body.ozel {
-  color-scheme: dark;
-  --kagit: #15110d; --kagit2: #241c15; --murekkep: #f3e7cd; --soluk: #a99a7d; --cizgi: #4a3d2c;
-  --muhur: #d9b25a; --altin: #d9b25a; --altin2: #f4dc98; --altin3: #9c7424;
-  --o0: #ece4d4; --o1: #b02640;
-  --b0: #2a2119; --b1: #23261d; --b2: #2c1d20; --b3: #1d2427;
+  --kagit: #f6ece6; --kagit2: #fffaf7; --murekkep: #4a3438; --soluk: #9c8389; --cizgi: #ecd8d4;
+  --muhur: #c4747f; --gul: #d88d97; --gul2: #f2cdd0; --gul3: #a85a66; --bej: #e8d6c3;
+  --o0: #6d4559; --o1: #e0898d;
+  --b0: #fbf3ec; --b1: #f1e6d8; --b2: #f8e6e4; --b3: #eee8e3;
+  --ahsap: #ecdccd;
   background-color: var(--kagit);
   background-image:
-    radial-gradient(ellipse at 50% -20%, rgba(217,178,90,.20), transparent 55%),
-    radial-gradient(ellipse at 100% 110%, rgba(176,38,64,.14), transparent 50%),
-    radial-gradient(rgba(217,178,90,.07) 1px, transparent 1.3px);
+    radial-gradient(ellipse at 15% -10%, rgba(242,196,202,.75), transparent 55%),
+    radial-gradient(ellipse at 110% 105%, rgba(232,214,195,.9), transparent 55%),
+    radial-gradient(rgba(168,90,102,.05) 1px, transparent 1.3px);
   background-size: 100% 100%, 100% 100%, 5px 5px;
   background-attachment: fixed;
 }
 body.ozel .marka h1, body.ozel .ust-baslik, body.ozel .selam b, body.ozel .profil-ad-satir h2 {
-  background: linear-gradient(100deg, var(--altin3) 0%, var(--altin2) 30%, var(--altin) 50%, #fff3c9 62%, var(--altin3) 100%);
+  background: linear-gradient(100deg, #8c4f5c 0%, #c4747f 40%, #dca0a8 55%, #8c4f5c 100%);
   background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: varak 7s ease-in-out infinite; }
-@keyframes varak { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-body.ozel .enso { color: var(--altin); opacity: .18; }
-body.ozel .muhur { background: rgba(217,178,90,.08); box-shadow: inset 0 0 0 2px rgba(217,178,90,.15), 0 0 18px -6px rgba(217,178,90,.6); }
-.ozel-rozet { margin: 0 0 2px; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--altin); }
-.ozel-rozet span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: linear-gradient(135deg, var(--altin2), var(--altin3)); color: #1a130b; font: 800 11px/1 var(--mincho); }
+  animation: ipek 9s ease-in-out infinite; }
+@keyframes ipek { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+body.ozel .enso { color: var(--gul); opacity: .16; }
+body.ozel .muhur { background: rgba(255,255,255,.6); box-shadow: inset 0 0 0 2px rgba(196,116,127,.12), 0 6px 16px -8px rgba(196,116,127,.6); }
+.ozel-rozet { margin: 0 0 2px; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muhur); }
+.ozel-rozet span { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, #f6d3d7, #d88d97); color: #fff; font: 800 10px/1 var(--mincho); }
 
-/* Yüzeyler: koyu cam, altın kıl çizgi */
-body.ozel .kutu, body.ozel .mod-kart, body.ozel .profil-serit, body.ozel .istatistik div, body.ozel .secenekler, body.ozel .oyuncu {
-  background: linear-gradient(160deg, rgba(255,240,205,.06), rgba(255,240,205,.02)); box-shadow: 0 0 0 .5px rgba(217,178,90,.35), 0 12px 30px -20px rgba(0,0,0,.9); }
-body.ozel .istatistik div { box-shadow: 0 0 0 .5px rgba(217,178,90,.25); }
-body.ozel .mod-simge { background: rgba(217,178,90,.1); color: var(--altin); box-shadow: inset 0 0 0 .5px rgba(217,178,90,.45); }
-body.ozel .mod-kart.vurgu { background: linear-gradient(135deg, #f0d38a 0%, #d2a548 45%, #a8792a 100%); color: #1b140c;
-  box-shadow: 0 0 0 .5px rgba(255,236,180,.6) inset, 0 18px 34px -18px rgba(217,178,90,.7); }
-body.ozel .mod-kart.vurgu small { color: rgba(27,20,12,.72); }
-body.ozel .mod-kart.vurgu .mod-simge { background: #1b140c; color: var(--altin2); }
-body.ozel .mod-kart.vurgu::before { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%);
-  transform: translateX(-120%); animation: parilti 5s ease-in-out 1s infinite; pointer-events: none; }
+/* Yüzeyler: buzlu porselen, yumuşak pembe gölge */
+body.ozel .kutu, body.ozel .mod-kart, body.ozel .profil-serit, body.ozel .secenekler, body.ozel .oyuncu {
+  background: linear-gradient(160deg, rgba(255,255,255,.85), rgba(255,250,247,.6));
+  box-shadow: 0 0 0 .5px rgba(196,116,127,.22), 0 14px 30px -22px rgba(168,90,102,.55);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+body.ozel .istatistik div { background: rgba(255,255,255,.75); box-shadow: 0 0 0 .5px rgba(196,116,127,.2); }
+body.ozel .istatistik b { color: var(--gul3); }
+body.ozel .mod-simge { background: linear-gradient(145deg, #fbeceb, #f1dccf); color: var(--gul3); box-shadow: inset 0 0 0 .5px rgba(196,116,127,.3); }
+body.ozel .mod-kart.vurgu { background: linear-gradient(135deg, #e9b2b7 0%, #d48a94 50%, #b9707c 100%); color: #fff;
+  box-shadow: 0 18px 34px -18px rgba(185,112,124,.85), inset 0 0 0 .5px rgba(255,255,255,.5); }
+body.ozel .mod-kart.vurgu small { color: rgba(255,255,255,.85); }
+body.ozel .mod-kart.vurgu .mod-simge { background: rgba(255,255,255,.92); color: var(--gul3); box-shadow: none; }
+body.ozel .mod-kart.vurgu::before { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%);
+  transform: translateX(-120%); animation: parilti 6s ease-in-out 1s infinite; pointer-events: none; }
 @keyframes parilti { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
-body.ozel .segment { background: rgba(255,240,205,.05); box-shadow: inset 0 0 0 .5px rgba(217,178,90,.2); }
-body.ozel .segment button.secili { background: linear-gradient(160deg, #3a2e21, #2a2118); color: var(--altin2); box-shadow: 0 0 0 .5px rgba(217,178,90,.5), 0 4px 10px -4px rgba(0,0,0,.8); }
-body.ozel .anahtar .kol { background: #43382a; }
-body.ozel .anahtar input:checked + .kol { background: linear-gradient(135deg, var(--altin2), var(--altin3)); }
-body.ozel .anahtar + .anahtar, body.ozel .gecmis li, body.ozel .sira-liste li, body.ozel #sonucTablo td, body.ozel #sonucTablo th { border-color: rgba(217,178,90,.14); }
-body.ozel .buton { border-color: rgba(217,178,90,.6); color: var(--altin2); }
-body.ozel .buton.ana, body.ozel .buton.kucuk { background: linear-gradient(135deg, #f0d38a, #c99a3e 55%, #a8792a); color: #1b140c; border: 0; box-shadow: 0 10px 24px -12px rgba(217,178,90,.7); }
+body.ozel .segment { background: rgba(196,116,127,.08); }
+body.ozel .segment button.secili { background: #fff; color: var(--gul3); box-shadow: 0 2px 8px -2px rgba(168,90,102,.35), 0 0 0 .5px rgba(196,116,127,.25); }
+body.ozel .anahtar .kol { background: #e6d3cf; }
+body.ozel .anahtar input:checked + .kol { background: linear-gradient(135deg, #e3a1a9, #c4747f); }
+body.ozel .anahtar + .anahtar, body.ozel .gecmis li, body.ozel .sira-liste li, body.ozel #sonucTablo td, body.ozel #sonucTablo th { border-color: rgba(196,116,127,.15); }
+body.ozel .buton { border-color: var(--gul); color: var(--gul3); }
+body.ozel .buton.ana, body.ozel .buton.kucuk { background: linear-gradient(135deg, #dc9ba3, #c4747f 60%, #a85a66); color: #fff; border: 0; box-shadow: 0 12px 26px -12px rgba(168,90,102,.75); }
 body.ozel .buton.yalin { color: var(--soluk); border-color: transparent; }
-body.ozel .form input, body.ozel .satir-form input, body.ozel .profil-ad-form input { background: #1d1711; border-color: rgba(217,178,90,.3); color: var(--murekkep); }
-body.ozel .rutbe-rozet, body.ozel .rutbe-kart { border-color: var(--altin); color: var(--altin); background: linear-gradient(160deg, rgba(217,178,90,.12), rgba(217,178,90,.03)); box-shadow: 0 0 22px -10px rgba(217,178,90,.7); }
-body.ozel .profil-hanko { background: linear-gradient(135deg, #f0d38a, #c99a3e 55%, #8f6620); color: #1b140c; box-shadow: inset 0 0 0 3px rgba(255,255,255,.3), 0 12px 26px -12px rgba(217,178,90,.8); }
-body.ozel .menu-alt { background: linear-gradient(transparent, var(--kagit) 30%); }
-body.ozel .saat { background: rgba(255,240,205,.08); }
-body.ozel .oyuncu.sirada { background: linear-gradient(160deg, rgba(255,240,205,.1), rgba(255,240,205,.04)); }
-body.ozel .oyuncu.sirada.o0 { box-shadow: 0 0 0 1.5px var(--altin), 0 8px 22px -10px rgba(217,178,90,.8); }
-body.ozel .oyuncu.sirada.o1 { box-shadow: 0 0 0 1.5px #d0455f, 0 8px 22px -10px rgba(176,38,64,.9); }
-body.ozel .sira-liste li.ben { background: rgba(217,178,90,.1); }
-body.ozel .perde { background: rgba(5,4,3,.6); }
-body.ozel .pencere { background: linear-gradient(170deg, #2b2219, #1a1410); box-shadow: 0 0 0 .5px rgba(217,178,90,.45), 0 30px 70px -20px rgba(0,0,0,.95); }
-body.ozel .oda-kodu { background: #1d1711; color: var(--altin2); box-shadow: 0 0 0 .5px rgba(217,178,90,.5), 0 14px 30px -18px rgba(0,0,0,.9); }
-body.ozel .ikon-dugme:active { background: rgba(217,178,90,.12); }
+body.ozel .form input, body.ozel .satir-form input, body.ozel .profil-ad-form input { background: #fff; border-color: rgba(196,116,127,.3); }
+body.ozel .rutbe-rozet, body.ozel .rutbe-kart { border-color: var(--gul); color: var(--gul3); background: linear-gradient(160deg, rgba(255,255,255,.9), rgba(248,230,228,.7)); box-shadow: 0 10px 24px -14px rgba(168,90,102,.6); }
+body.ozel .profil-hanko { background: linear-gradient(135deg, #f0c1c6, #d48a94 55%, #a85a66); color: #fff; box-shadow: inset 0 0 0 3px rgba(255,255,255,.35), 0 12px 26px -12px rgba(168,90,102,.8); }
+body.ozel .saat { background: rgba(196,116,127,.1); }
+body.ozel .oyuncu.sirada { background: #fff; }
+body.ozel .oyuncu.sirada.o0 { box-shadow: 0 0 0 1.5px var(--o0), 0 8px 22px -12px rgba(109,69,89,.7); }
+body.ozel .oyuncu.sirada.o1 { box-shadow: 0 0 0 1.5px var(--o1), 0 8px 22px -12px rgba(224,137,141,.9); }
+body.ozel .sira-liste li.ben { background: rgba(216,141,151,.12); }
+body.ozel .perde { background: rgba(110,70,80,.22); }
+body.ozel .pencere { background: linear-gradient(170deg, #fffaf8, #fbefec); box-shadow: 0 0 0 .5px rgba(196,116,127,.25), 0 30px 60px -24px rgba(168,90,102,.6); }
+body.ozel .oda-kodu { color: var(--gul3); box-shadow: 0 0 0 .5px rgba(196,116,127,.3), 0 14px 30px -18px rgba(168,90,102,.6); }
+body.ozel .ikon-dugme:active { background: rgba(196,116,127,.12); }
 
-/* Tahta: siyah lake, altın çerçeve; bölge sınırları altın çizgi */
+/* Tahta: porselen tepsi, ince gül kurdele çerçeve */
 body.ozel .tepsi {
-  background-color: #0e0b08;
-  background-image: linear-gradient(160deg, rgba(255,230,180,.07), transparent 40%, rgba(0,0,0,.3)),
-    radial-gradient(ellipse at 30% 0%, rgba(217,178,90,.12), transparent 60%);
-  box-shadow: 0 0 0 1.5px var(--altin3), 0 0 0 3px #0e0b08, 0 0 0 4px rgba(217,178,90,.55), 0 24px 50px -18px rgba(0,0,0,.95), 0 0 40px -12px rgba(217,178,90,.35); }
-body.ozel .hucre { border-color: rgba(222,184,98,.8); box-shadow: inset 0 0 0 .5px rgba(217,178,90,.12); }
-body.ozel .hucre .deger { color: rgba(240,214,150,.5); }
-body.ozel .hucre.cizgi { background-image: linear-gradient(rgba(217,178,90,.08), rgba(217,178,90,.08)); }
-body.ozel .hucre.yasak { background-image: repeating-linear-gradient(135deg, rgba(217,178,90,.2) 0 1px, transparent 1px 6px); }
-body.ozel .hucre.sahip0 { background-color: color-mix(in srgb, #ece4d4 20%, var(--b0)); }
-body.ozel .hucre.sahip1 { background-color: color-mix(in srgb, #b02640 26%, var(--b0)); }
-body.ozel .hucre.gecerli.s0::after { border-color: var(--altin2); }
-/* Taşlar: inci ve lal */
-body.ozel .tas.t0 { background: radial-gradient(circle at 34% 28%, #ffffff 0, #f6f1e7 16%, #ddd3c0 50%, #9d927e 100%);
-  box-shadow: 0 3px 6px -1px rgba(0,0,0,.7), inset 0 -2px 3px rgba(90,70,40,.3), 0 0 10px -3px rgba(255,245,220,.5); }
-body.ozel .tas.t1 { background: radial-gradient(circle at 34% 28%, #ffb3c0 0, #e0536f 16%, #b02640 50%, #4d0817 100%);
-  box-shadow: 0 3px 6px -1px rgba(0,0,0,.7), inset 0 -2px 3px rgba(0,0,0,.35), 0 0 10px -3px rgba(224,83,111,.6); }
-body.ozel .tas.t0.son::after { background: #8f1d33; box-shadow: none; }
-body.ozel .tas.dizi { box-shadow: 0 0 0 2px #0e0b08, 0 0 0 3.5px var(--altin), 0 0 12px rgba(217,178,90,.7); }
-body.ozel .tas.tk { background: repeating-linear-gradient(45deg, rgba(217,178,90,.18) 0 2px, transparent 2px 5px), radial-gradient(circle at 34% 30%, #5c554b 0%, #3b362f 55%, #221e19 100%);
-  box-shadow: 0 0 0 1.5px rgba(217,178,90,.5) inset, 0 2px 4px rgba(0,0,0,.6); }
+  background-color: #f3e5da;
+  background-image: linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,0) 45%, rgba(196,116,127,.08)),
+    radial-gradient(ellipse at 20% 0%, rgba(242,205,208,.6), transparent 60%);
+  box-shadow: 0 0 0 1px rgba(196,116,127,.35), 0 0 0 5px rgba(255,250,247,.9), 0 0 0 6px rgba(196,116,127,.22),
+    0 26px 44px -20px rgba(168,90,102,.55), 0 2px 6px rgba(168,90,102,.12); }
+body.ozel .hucre { border-color: rgba(110,70,85,.7); box-shadow: inset 0 0 0 .5px rgba(168,90,102,.08); }
+body.ozel .hucre .deger { color: rgba(168,90,102,.5); }
+body.ozel .hucre.cizgi { background-image: linear-gradient(rgba(196,116,127,.07), rgba(196,116,127,.07)); }
+body.ozel .hucre.yasak { background-image: repeating-linear-gradient(135deg, rgba(168,90,102,.16) 0 1px, transparent 1px 6px); }
+body.ozel .hucre.sahip0 { background-color: color-mix(in srgb, var(--o0) 13%, var(--b0)); }
+body.ozel .hucre.sahip1 { background-color: color-mix(in srgb, var(--o1) 17%, var(--b0)); }
+/* Taşlar: mürdüm ve gül kuvarsı */
+body.ozel .tas.t0 { background: radial-gradient(circle at 34% 28%, #c9a3b6 0, #94677e 18%, #6d4559 52%, #3a2230 100%);
+  box-shadow: 0 3px 5px -1px rgba(70,35,50,.45), inset 0 -2px 3px rgba(0,0,0,.22); }
+body.ozel .tas.t1 { background: radial-gradient(circle at 34% 28%, #fff1ef 0, #f6c3c3 18%, #e0898d 52%, #a9545c 100%);
+  box-shadow: 0 3px 5px -1px rgba(150,70,80,.4), inset 0 -2px 3px rgba(120,40,50,.18); }
+body.ozel .tas.dizi { box-shadow: 0 0 0 2px #fffaf7, 0 0 0 3.5px var(--muhur); }
+body.ozel .tas.tk { background: repeating-linear-gradient(45deg, rgba(255,255,255,.25) 0 2px, transparent 2px 5px), radial-gradient(circle at 34% 30%, #d8cbc6 0%, #b3a39e 55%, #8a7a76 100%);
+  box-shadow: 0 0 0 1.5px rgba(110,70,85,.3) inset, 0 2px 3px rgba(110,70,85,.25); }
 
-/* Düşen altın varak ve sakura yaprakları (ana sayfa ve profil) */
+/* Süzülen sakura yaprakları (ana sayfa ve profil) */
 body.ozel .yapraklar { display: block; position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
 body.ozel[data-ekran="oyun"] .yapraklar, body.ozel[data-ekran="menu"] .yapraklar { display: none; }
 body.ozel #uygulama { position: relative; z-index: 1; }
-.yapraklar i { position: absolute; top: -30px; width: 10px; height: 8px; border-radius: 80% 0 80% 0; opacity: 0;
-  background: linear-gradient(135deg, #f7c6d0, #d98a9c); animation: yaprak 14s linear infinite; }
-.yapraklar i:nth-child(3n) { background: linear-gradient(135deg, #f6e1a0, #c99a3e); border-radius: 2px; width: 7px; height: 7px; }
+.yapraklar i { position: absolute; top: -30px; width: 11px; height: 9px; border-radius: 80% 0 80% 0; opacity: 0;
+  background: linear-gradient(135deg, #fbe0e4, #e7a3ae); animation: yaprak 14s linear infinite; }
+.yapraklar i:nth-child(3n) { background: linear-gradient(135deg, #fff3f2, #f0c4c9); width: 8px; height: 7px; }
 .yapraklar i:nth-child(1) { left: 6%; animation-delay: 0s; animation-duration: 15s; }
 .yapraklar i:nth-child(2) { left: 18%; animation-delay: 3s; animation-duration: 12s; }
 .yapraklar i:nth-child(3) { left: 27%; animation-delay: 7s; animation-duration: 17s; }
@@ -490,9 +491,9 @@ body.ozel #uygulama { position: relative; z-index: 1; }
 .yapraklar i:nth-child(12) { left: 62%; animation-delay: 8s; animation-duration: 19s; }
 @keyframes yaprak {
   0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
-  8% { opacity: .75; }
+  8% { opacity: .8; }
   50% { transform: translate(-28px, 52vh) rotate(220deg); }
-  92% { opacity: .55; }
+  92% { opacity: .6; }
   100% { transform: translate(18px, 108vh) rotate(480deg); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { body.ozel .yapraklar { display: none; } }

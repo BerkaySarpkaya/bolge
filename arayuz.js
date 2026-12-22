@@ -5,7 +5,7 @@
   const M = window.Motor, M3 = window.Motor3;
   const MM = () => ayar.boyut === 3 ? M3 : M; // düz tahta ya da küp motoru
   const $ = id => document.getElementById(id);
-  const RENK_KLASIK = ['Çivit', 'Kiremit'], RENK_OZEL = ['İnci', 'Lal'];
+  const RENK_KLASIK = ['Çivit', 'Kiremit'], RENK_OZEL = ['Mürdüm', 'Gül'];
   let RENK = RENK_KLASIK;
   const SEVIYE = { 1: 'Kolay', 2: 'Orta', 3: 'Zor', 4: 'Çok zor', 5: 'Usta', 6: 'Sensei', 7: 'Meijin' };
 
@@ -415,7 +415,7 @@
   // Bot arka planda (Worker) düşünür; Worker açılamazsa aynı iş ana iş parçacığında yapılır.
   let botIsci = null, botIsNo = 0;
   try {
-    botIsci = new Worker('botIsci.js?v=2612221245');
+    botIsci = new Worker('botIsci.js?v=2612221300');
     botIsci.onerror = () => { botIsci = null; };
   } catch (e) { botIsci = null; }
   // İşçiye iş gönder; cevap gelince geri(sonuc). İşçi yoksa aynı iş burada yapılır.
@@ -617,13 +617,13 @@
     return a;
   }
   // ---------- Kutlama ve tema ----------
-  // Kazanınca ekrana kâğıt parçaları (özel temada altın varak) saçılır
+  // Kazanınca ekrana kâğıt parçaları (özel temada pembe yapraklar) saçılır
   function kutla() {
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const kap = document.createElement('div');
     kap.className = 'kutlama';
     const ozel = document.body.classList.contains('ozel');
-    const renkler = ozel ? ['#e9c96f', '#f6e3a6', '#c4972f', '#fff4d6', '#b02640'] : ['#2c4766', '#c4602f', '#b23a26', '#d8b88a', '#a9c4a5'];
+    const renkler = ozel ? ['#f2c4ca', '#e0898d', '#6d4559', '#e8d6c3', '#fff1ef'] : ['#2c4766', '#c4602f', '#b23a26', '#d8b88a', '#a9c4a5'];
     for (let i = 0; i < 46; i++) {
       const p = document.createElement('i');
       const x = Math.random() * 100, dx = (Math.random() - 0.5) * 40, don = (Math.random() - 0.5) * 900;
@@ -641,7 +641,7 @@
     if (oyun && suankiEkran === 'oyun') { $('ad0').textContent = ad(0); $('ad1').textContent = ad(1); }
     if (window.Kup3B && window.Kup3B.tema) window.Kup3B.tema(ozel ? 'ozel' : 'klasik');
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', ozel ? '#15110d' : '#f3ede2');
+    if (m) m.setAttribute('content', ozel ? '#f6ece6' : '#f3ede2');
   }
 
   // ---------- Günlük bulmaca ----------

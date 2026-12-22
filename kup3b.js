@@ -8,12 +8,12 @@
   const idx = (x, y, z) => x + 4 * y + 16 * z;
 
   // Bölge renkleri: açık, soluk Japon tonları (taş renklerinden uzak)
-  // Temalar: "klasik" açık kâğıt; "ozel" koyu lake + altın (özel tema)
+  // Temalar: "klasik" açık kâğıt; "ozel" toz pembe + bej (özel tema)
   const TEMALAR = {
     klasik: { PALET: ['#dcc89c', '#a9c4a5', '#c6b3d1', '#a7c4d8', '#e3b6a5', '#cfd0a0', '#9ec8bf', '#dbb58c', '#b9bfcc'],
       MUREKKEP: [41, 38, 31], KAGIT: [243, 237, 226], OYUNCU: [[44, 71, 102], [196, 96, 47]], KARA: [138, 134, 126] },
-    ozel: { PALET: ['#8c7448', '#56705a', '#735a7a', '#46667a', '#80503f', '#727040', '#447068', '#7f6040', '#5d6175'],
-      MUREKKEP: [242, 230, 204], KAGIT: [24, 19, 15], OYUNCU: [[236, 228, 212], [176, 38, 64]], KARA: [96, 90, 80] },
+    ozel: { PALET: ['#d9b896', '#c2b39f', '#e2a9b0', '#b9a7bb', '#e6b9a5', '#cbbb9f', '#d9a3a6', '#c7a993', '#b3a8ae'],
+      MUREKKEP: [74, 52, 56], KAGIT: [246, 236, 230], OYUNCU: [[109, 69, 89], [224, 137, 141]], KARA: [170, 158, 155] },
   };
   let PALET, MUREKKEP, KAGIT, OYUNCU, KARA; // KARA: tarafsız kara taş (gri, oyuncu taşlarından ayrışsın)
   function temaSec(ad) { ({ PALET, MUREKKEP, KAGIT, OYUNCU, KARA } = TEMALAR[ad] || TEMALAR.klasik); }
