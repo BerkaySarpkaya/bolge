@@ -59,6 +59,9 @@
   };
   function seviyeNotu() { $('seviyeNot').textContent = SEVIYE_NOT[secim.seviye] || ''; }
   segmentBagla('segSeviye', 'seviye', seviyeNotu);
+  // "Maçı kaydet" tercihi bu cihazda hatırlanır
+  try { $('chkKaydet').checked = localStorage.getItem('bolge_kaydet') !== '0'; } catch (e) { /* gizli sekme */ }
+  $('chkKaydet').addEventListener('change', () => { try { localStorage.setItem('bolge_kaydet', $('chkKaydet').checked ? '1' : '0'); } catch (e) { /* yok */ } });
   segmentBagla('segBaslayan', 'baslayan');
   segmentBagla('segSekil', 'sekil', onizlemeCiz);
   segmentBagla('segDizilis', 'dizilis', onizlemeCiz);
@@ -79,6 +82,7 @@
     secim.rakip = mod;
     $('menuBaslik').textContent = MOD_BASLIK[mod];
     $('botAyar').classList.toggle('gizli', mod !== 'bot');
+    $('lblKaydet').classList.toggle('gizli', mod !== 'bot');
     $('btnBasla').textContent = mod === 'online' ? 'Odayı kur' : 'Başla';
     const kup = secim.boyut === '3';
     $('duzAyar').classList.toggle('gizli', kup);
@@ -330,7 +334,7 @@
     $('sonucTablo').innerHTML = html;
     $('sonucPuan').classList.add('gizli');
     // Bot maçı bir kez kaydedilir (sonradan geri alıp yeniden bitirmek yeni kayıt açmaz)
-    if (ayar.mod === 'bot' && oyun.kimlik && !oyun.kaydedildi && window.Cevrimici && window.Cevrimici.botMaciKaydet) {
+    if (ayar.mod === 'bot' && oyun.kaydet && oyun.kimlik && !oyun.kaydedildi && window.Cevrimici && window.Cevrimici.botMaciKaydet) {
       oyun.kaydedildi = true;
       const ben = 1 - ayar.botOyuncu;
       window.Cevrimici.botMaciKaydet({ boyut: ayar.boyut === 3 ? 3 : 2, seviye: ayar.seviye, benim: p.toplam[ben], bot: p.toplam[ayar.botOyuncu],
@@ -353,7 +357,7 @@
   // Bot arka planda (Worker) düşünür; Worker açılamazsa aynı iş ana iş parçacığında yapılır.
   let botIsci = null, botIsNo = 0;
   try {
-    botIsci = new Worker('botIsci.js?v=2612220930');
+    botIsci = new Worker('botIsci.js?v=2612220945');
     botIsci.onerror = () => { botIsci = null; };
   } catch (e) { botIsci = null; }
   function botHamlesiIste(no, geri) {
@@ -408,6 +412,7 @@
     oyun = MM().yeniOyun(onizlemeTohum, ayar); // menüde görülen tahta oynanır
     oyun.kimlik = `${oyun.tohum}_${Date.now()}`; // bot maçı kaydı için
     oyun.geriAlindi = false;
+    oyun.kaydet = $('chkKaydet').checked;
     onizlemeTohum = yeniTohum();
     onizlemeCiz();
     $('sonuc').classList.remove('aktif');
@@ -467,9 +472,9 @@
     } else {
       h.pop();
     }
-    const { kimlik, kaydedildi } = oyun;
+    const { kimlik, kaydedildi, kaydet } = oyun;
     oyun = MM().yenidenKur(oyun.tohum, h, ayar);
-    Object.assign(oyun, { kimlik, kaydedildi, geriAlindi: true });
+    Object.assign(oyun, { kimlik, kaydedildi, kaydet, geriAlindi: true });
     $('sonuc').classList.remove('aktif');
     ciz(false);
     botuCalistir();
