@@ -65,7 +65,7 @@
       let a = 0, c = 0, e = 0;
       for (const [x, y] of b.hucreler) {
         const h = d.hucre[y][x];
-        if (h === p) a++; else if (h === -1) e++; else c++;
+        if (h === p) a++; else if (h === -1) e++; else if (h === 1 - p) c++;
       }
       if (a - c > e) v += b.deger;
       else if (c - a > e) v -= b.deger;

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="stil.css?v=2612220945">
+<link rel="stylesheet" href="stil.css?v=2612221030">
 </head>
 <body>
 <div id="uygulama">
@@ -180,6 +180,22 @@
       <div class="secenekler">
         <label class="anahtar"><input type="checkbox" id="chkAlan"><span class="kol"></span><span><b>Alan kuralı</b><small>En büyük bağlı grubu olan, farkı bonus alır</small></span></label>
         <label class="anahtar"><input type="checkbox" id="chkCizgi"><span class="kol"></span><span><b>Çizgi kuralı</b><small id="cizgiAciklama">5 ve üstü taşlık düz ya da çapraz diziler puan getirir</small></span></label>
+        <label class="anahtar"><input type="checkbox" id="chkSis"><span class="kol"></span><span><b>Sis</b><small>Rakibin taşlarını göremezsin, sadece son hamlesi görünür. Bölge sahipleri ve skor oyun sonunda açılır</small></span></label>
+        <label class="anahtar"><input type="checkbox" id="chkKara"><span class="kol"></span><span><b>Kara taşlar</b><small>Tahtada baştan 6 tarafsız engel taşı olur, kişi başı 25 taş</small></span></label>
+        <label class="anahtar"><input type="checkbox" id="chkSure"><span class="kol"></span><span><b>Zamanlı maç</b><small>Süresi biten kaybeder. Bota karşı sadece senin saatin işler</small></span></label>
+        <div id="sureAyar" class="sure-ayar gizli">
+          <div class="segment" id="segSure">
+            <button data-v="60">1 dk</button>
+            <button data-v="180" class="secili">3 dk</button>
+            <button data-v="300">5 dk</button>
+            <button data-v="600">10 dk</button>
+          </div>
+          <div class="segment ince" id="segEk">
+            <button data-v="0">Ek süre yok</button>
+            <button data-v="2" class="secili">Hamle başı +2 sn</button>
+            <button data-v="5">+5 sn</button>
+          </div>
+        </div>
         <label class="anahtar gizli" id="lblKaydet"><input type="checkbox" id="chkKaydet" checked><span class="kol"></span><span><b>Maçı kaydet</b><small>Açıkken sonuç bot karnesine ve son maçlara yazılır</small></span></label>
         <label class="anahtar"><input type="checkbox" id="chkSes" checked><span class="kol"></span><span><b>Ses</b><small>Taş konurken ahşap tıkırtısı</small></span></label>
       </div>
@@ -293,6 +309,12 @@
         <li><b>Bölge şekli:</b> Serbest seçilirse L, Z, T gibi şekiller çıkar. Dikdörtgen seçilirse 1×2, 1×3, 2×2 ve 2×3 parçalar çıkar.</li>
         <li><b>Tahta:</b> 8×8 kare ya da her oyunda farklı dış hatlı serbest tahta. İkisi de 64 hücre, kişi başı 28 taş.</li>
       </ol>
+      <h3>Maç öncesi seçenekler</h3>
+      <ol>
+        <li><b>Sis:</b> Rakibin taşlarını görmezsin, sadece son taşı görünür. Bölge sahipleri ve skor oyun bitince açılır. Bot her şeyi görür.</li>
+        <li><b>Kara taşlar:</b> Oyun başında 6 tarafsız engel taşı konur (her bölgeye en çok bir, 2'lik bölgelere hiç). Kimseye ait değiller, kişi başı 25 taş oynanır.</li>
+        <li><b>Zamanlı maç:</b> Her oyuncunun bir süresi var, ilk taştan sonra işlemeye başlar. Seçilirse her hamlede ek süre eklenir. Süresi biten skor ne olursa olsun kaybeder. Bota karşı sadece senin saatin işler. Zamanlı maçta geri alma yok.</li>
+      </ol>
       <h3>Küp · 3B</h3>
       <ol>
         <li>Tahta yerine 4×4×4 küp: dört kat, toplam 64 nokta. Bölgeler 2-6 noktalık bitişik parçalar; aynı renkle ve aralarındaki bağla görünür. Kişi başı yine 28 taş.</li>
@@ -314,12 +336,12 @@
     <header class="skor">
       <div class="oyuncu o0" id="kart0">
         <span class="tas t0 mini"></span>
-        <div class="bilgi"><span class="ad" id="ad0">Çivit</span><span class="kalan"><b id="kalan0">28</b> taş</span></div>
+        <div class="bilgi"><span class="ad" id="ad0">Çivit</span><span class="kalan"><b id="kalan0">28</b> taş<span class="saat gizli" id="saat0"></span></span></div>
         <span class="puan" id="puan0">0</span>
       </div>
       <div class="oyuncu o1" id="kart1">
         <span class="puan" id="puan1">0</span>
-        <div class="bilgi sag"><span class="ad" id="ad1">Kiremit</span><span class="kalan"><b id="kalan1">28</b> taş</span></div>
+        <div class="bilgi sag"><span class="ad" id="ad1">Kiremit</span><span class="kalan"><span class="saat gizli" id="saat1"></span><b id="kalan1">28</b> taş</span></div>
         <span class="tas t1 mini"></span>
       </div>
     </header>
@@ -349,14 +371,14 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
-<script src="config.js?v=2612220945"></script>
-<script src="motor.js?v=2612220945"></script>
-<script src="bot.js?v=2612220945"></script>
-<script src="motor3.js?v=2612220945"></script>
-<script src="bot3.js?v=2612220945"></script>
-<script src="kup3b.js?v=2612220945"></script>
-<script src="usta.js?v=2612220945"></script>
-<script src="arayuz.js?v=2612220945"></script>
-<script src="cevrimici.js?v=2612220945"></script>
+<script src="config.js?v=2612221030"></script>
+<script src="motor.js?v=2612221030"></script>
+<script src="bot.js?v=2612221030"></script>
+<script src="motor3.js?v=2612221030"></script>
+<script src="bot3.js?v=2612221030"></script>
+<script src="kup3b.js?v=2612221030"></script>
+<script src="usta.js?v=2612221030"></script>
+<script src="arayuz.js?v=2612221030"></script>
+<script src="cevrimici.js?v=2612221030"></script>
 </body>
 </html>

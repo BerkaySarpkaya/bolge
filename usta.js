@@ -112,7 +112,7 @@
     let v = 0;
     for (const b of c.bolgeler) {
       let a = 0, d = 0, e = 0;
-      for (const i of b.h) { const x = h[i]; if (x === p) a++; else if (x === -1) e++; else d++; }
+      for (const i of b.h) { const x = h[i]; if (x === p) a++; else if (x === -1) e++; else if (x === 1 - p) d++; }
       // Bölgeye en çok kaç taş daha girebilir (taş sınırı da sayılır)
       const eB = Math.min(e, kalanBen), eO = Math.min(e, kalanO);
       if (a > d + eO) v += b.deger;
@@ -136,6 +136,11 @@
 
   function durumKur(c, d) {
     const h = new Int8Array(c.n).fill(-1);
+    // Kara taşlar (tarafsız engeller) oyunun başından dolu
+    for (let i = 0; i < c.n; i++) {
+      const v = c.boyut === 3 ? d.hucre[i] : d.hucre[c.xy[i][1]][c.xy[i][0]];
+      if (v === -3) h[i] = -3;
+    }
     const gecmis = [];
     for (const m of d.hamleler) {
       const i = c.boyut === 3 ? c.hucreNo(m.x, m.y, m.z) : c.hucreNo(m.x, m.y);

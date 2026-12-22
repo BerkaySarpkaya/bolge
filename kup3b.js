@@ -11,6 +11,7 @@
   const PALET = ['#dcc89c', '#a9c4a5', '#c6b3d1', '#a7c4d8', '#e3b6a5', '#cfd0a0', '#9ec8bf', '#dbb58c', '#b9bfcc'];
   const MUREKKEP = [41, 38, 31], KAGIT = [243, 237, 226];
   const OYUNCU = [[44, 71, 102], [196, 96, 47]];
+  const KARA = [138, 134, 126]; // tarafsız kara taş (gri, oyuncu taşlarından ayrışsın)
   const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
   const karis = (a, b, t) => a.map((v, k) => Math.round(v + (b[k] - v) * t));
   const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -315,13 +316,13 @@
         olcek = 0.4 + 0.6 * (1 - Math.pow(1 - g, 3)) + 0.08 * Math.sin(g * Math.PI);
         const h = Math.max(0, (zaman - bas) / 650);
         if (h < 1) {
-          ctx.strokeStyle = rgba(OYUNCU[v], 0.5 * (1 - h));
+          ctx.strokeStyle = rgba(v === -3 ? KARA : OYUNCU[v], 0.5 * (1 - h));
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(o.x, o.y, o.r * (1 + 1.6 * h), 0, Math.PI * 2); ctx.stroke();
         }
       }
       const r = Math.max(0.5, o.r * 0.84 * olcek);
-      const ana = karis(OYUNCU[v], KAGIT, (1 - sis) * 0.55);
+      const ana = karis(v === -3 ? KARA : OYUNCU[v], KAGIT, (1 - sis) * 0.55);
       const g = ctx.createRadialGradient(o.x - r * 0.35, o.y - r * 0.4, r * 0.1, o.x, o.y, r);
       g.addColorStop(0, rgba(karis(ana, [255, 255, 255], 0.45)));
       g.addColorStop(0.55, rgba(ana));

@@ -147,6 +147,18 @@
           "boyut": {
             ".validate": "newData.val() == 2 || newData.val() == 3"
           },
+          "sure": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3600000"
+          },
+          "ek": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60000"
+          },
+          "sis": {
+            ".validate": "newData.isBoolean()"
+          },
+          "karaTas": {
+            ".validate": "newData.isBoolean()"
+          },
           "$diger": {
             ".validate": false
           }
@@ -188,6 +200,9 @@
             "z": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
             },
+            "t": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 5000"
+            },
             "$diger": {
               ".validate": false
             }
@@ -198,6 +213,10 @@
         },
         "$diger": {
           ".validate": false
+        },
+        "sureBitti": {
+          ".write": "auth != null && !data.exists() && (root.child('odalar/' + $kod + '/oyuncular/0/uid').val() == auth.uid || root.child('odalar/' + $kod + '/oyuncular/1/uid').val() == auth.uid)",
+          ".validate": "newData.val() == 0 || newData.val() == 1"
         }
       }
     },

@@ -34,7 +34,7 @@
     let v = 0;
     for (const b of d.tahta.bolgeler) {
       let a = 0, c = 0, e = 0;
-      for (const i of b.hucreler) { const h = d.hucre[i]; if (h === p) a++; else if (h === -1) e++; else c++; }
+      for (const i of b.hucreler) { const h = d.hucre[i]; if (h === p) a++; else if (h === -1) e++; else if (h === 1 - p) c++; }
       if (a - c > e) v += b.deger;
       else if (c - a > e) v -= b.deger;
       else if (a + c > 0) v += b.deger * 0.6 * (a - c) / (a + c + e);

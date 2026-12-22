@@ -102,10 +102,14 @@
 
   function yeniOyun(tohum, ayar = {}) {
     const tahta = kupUret(tohum);
-    const tasSayisi = ayar.tasSayisi || 28;
+    const tasSayisi = ayar.tasSayisi || (ayar.karaTas ? 25 : 28);
     return {
       tohum, tahta, tasSayisi, boyut: 3,
-      hucre: new Array(T).fill(-1), // -1 boş, 0/1 oyuncu
+      hucre: (() => { // -1 boş, 0/1 oyuncu, -3 kara taş
+        const h = new Array(T).fill(-1);
+        if (ayar.karaTas) for (const i of M.karaTasYerleri(tohum, tahta.bolgeler.map(b => b.hucreler))) h[i] = -3;
+        return h;
+      })(),
       hamleler: [], // [{x,y,z,oyuncu}]
       sira: 0, kalan: [tasSayisi, tasSayisi], bitti: false,
     };

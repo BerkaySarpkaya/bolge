@@ -24,6 +24,7 @@
   let auth = null, db = null, kullanici = null, profil = null;
   let odaKod = null, odaRef = null, odaDinleyici = null, bagliRef = null;
   let sonOda = null;
+  let saatFarki = 0; // sunucu saati - telefon saati (ms)
   let ilkDurumGeldi = false;
 
   const hazir = !!(CFG.firebase && CFG.firebase.apiKey && window.firebase && firebase.initializeApp);
@@ -83,6 +84,7 @@
       auth.useEmulator(CFG.emulator.auth);
       db.useEmulator(CFG.emulator.dbHost, CFG.emulator.dbPort);
     }
+    db.ref('.info/serverTimeOffset').on('value', s => { saatFarki = s.val() || 0; });
     kaliciligiAyarla().catch(() => {});
     $('chkHatirla').addEventListener('change', () => kaliciligiAyarla().catch(() => {}));
     auth.getRedirectResult().catch(err => hata('karsilamaHata', firebaseHatasi(err)));
@@ -375,7 +377,11 @@
 
   function hamleListesi(oda) {
     const ham = oda.hamleler || {}, liste = [];
-    for (let i = 0; ham[i]; i++) liste.push(ham[i].z == null ? { x: ham[i].x, y: ham[i].y } : { x: ham[i].x, y: ham[i].y, z: ham[i].z });
+    for (let i = 0; ham[i]; i++) {
+      const h = { x: ham[i].x, y: ham[i].y, t: ham[i].t };
+      if (ham[i].z != null) h.z = ham[i].z;
+      liste.push(h);
+    }
     return liste;
   }
 
@@ -398,18 +404,26 @@
     const hamleler = hamleListesi(oda);
     const rakip = oy[1 - ben];
     const not = rakip && rakip.bagli === false ? `${rakip.ad} bağlantıyı kaybetti · dönmesi bekleniyor` : '';
-    A().onlineGuncelle({ tohum: oda.tohum, ayar: oda.ayar || {}, hamleler, adlar: [oy[0].ad, oy[1].ad], dereceli: !!oda.dereceli }, ben, not);
+    A().onlineGuncelle({ tohum: oda.tohum, ayar: oda.ayar || {}, hamleler, adlar: [oy[0].ad, oy[1].ad], dereceli: !!oda.dereceli,
+      sureBitti: oda.sureBitti, saatFarki }, ben, not);
     arsivKontrol(oda, hamleler, ben);
   }
 
   function hamleGonder(n, x, y, o, z) {
     if (!odaRef) return;
     const h = { x, y, o };
+    if (sonOda && sonOda.ayar && sonOda.ayar.sure) h.t = TS(); // sunucu saati, sadece zamanlı maçta
     if (z != null) h.z = z;
     odaRef.child('hamleler/' + n).set(h).catch(err => {
       if (sonOda) odaGuncellendi(sonOda); // sunucu reddettiyse sunucudaki duruma dön
       console.error(err);
     });
+  }
+
+  // Zamanlı maçta süresi biten oyuncu: iki telefondan biri yazar, ilk yazan geçerli
+  function sureBitti(o) {
+    if (!odaRef) return;
+    odaRef.child('sureBitti').transaction(v => (v === null ? o : undefined)).catch(err => console.error('Süre bildirilemedi', err));
   }
 
   // Rövanş: kurucu yeni tahta açar, renkler yer değiştirir
@@ -421,7 +435,7 @@
       return;
     }
     const oy = sonOda.oyuncular;
-    await odaRef.update({ tohum: (Math.random() * 2 ** 31) | 0, hamleler: null, oyuncular: { 0: oy[1], 1: oy[0] }, durum: 'oynaniyor' });
+    await odaRef.update({ tohum: (Math.random() * 2 ** 31) | 0, hamleler: null, sureBitti: null, oyuncular: { 0: oy[1], 1: oy[0] }, durum: 'oynaniyor' });
   }
 
   function odadanCik(sessiz) {
@@ -540,17 +554,19 @@
     if (!M) return;
     const d = M.yeniOyun(oda.tohum, ayar);
     for (const h of hamleler) if (!(kup ? M.hamleYap(d, h.x, h.y, h.z) : M.hamleYap(d, h.x, h.y))) return;
-    if (!d.bitti) return;
+    const sureKaybi = oda.sureBitti === 0 || oda.sureBitti === 1;
+    if (!d.bitti && !sureKaybi) return;
     const macId = `${odaKod}_${oda.tohum}`;
     if (arsivlenen.has(macId)) return;
     arsivlenen.add(macId);
     const p = M.puanla(d, ayar);
+    if (sureKaybi) p.kazanan = 1 - oda.sureBitti;
     const oy = oda.oyuncular;
     const boyut = kup ? 3 : 2;
     db.ref('maclar/' + macId).set({
       oda: odaKod, tohum: oda.tohum, ayar, dereceli: !!oda.dereceli,
       oyuncular: { 0: { uid: oy[0].uid, ad: oy[0].ad }, 1: { uid: oy[1].uid, ad: oy[1].ad } },
-      hamleler: hamleler,
+      hamleler: hamleler.map(h => { const k = { x: h.x, y: h.y }; if (h.z != null) k.z = h.z; return k; }),
       puan: { 0: p.toplam[0], 1: p.toplam[1] },
       kazanan: p.kazanan,
       bitis: TS(),
@@ -650,6 +666,6 @@
     setTimeout(() => { $('btnKodKopyala').textContent = 'Kodu kopyala'; }, 1500);
   });
 
-  window.Cevrimici = { botMaciKaydet, hamleGonder, rovans, odaKur, eslesmeBaslat, anaCiz, odadanCik: () => odadanCik(), rutbe };
+  window.Cevrimici = { sureBitti, botMaciKaydet, hamleGonder, rovans, odaKur, eslesmeBaslat, anaCiz, odadanCik: () => odadanCik(), rutbe };
   kur();
 })();

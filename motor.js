@@ -198,16 +198,28 @@
   // Oyun durumu. oyuncu 0 başlar. ayar.sekil / ayar.dizilis tahtayı belirler.
   function yeniOyun(tohum, ayar = {}) {
     const tahta = tahtaUret(tohum, ayar);
-    const tasSayisi = ayar.tasSayisi || Math.floor((tahta.hucreSayisi - 8) / 2); // 64 hücre için 28
+    // 64 hücre için 28; kara taşlı oyunda 25 (her zaman yaklaşık 8 hücre boş kalır)
+    const tasSayisi = ayar.tasSayisi || Math.floor((tahta.hucreSayisi - 8 - (ayar.karaTas ? 6 : 0)) / 2);
+    // -1 boş, 0/1 oyuncu, -2 tahta dışı, -3 kara taş (tarafsız engel)
+    const hucre = tahta.bolge.map(satir => satir.map(b => b === -1 ? -2 : -1));
+    if (ayar.karaTas) for (const [x, y] of karaTasYerleri(tohum, tahta.bolgeler.map(b => b.hucreler))) hucre[y][x] = -3;
     return {
       tohum, tahta, tasSayisi,
-      // -1 boş, 0/1 oyuncu, -2 tahta dışı
-      hucre: tahta.bolge.map(satir => satir.map(b => b === -1 ? -2 : -1)),
+      hucre,
       hamleler: [], // [{x,y,oyuncu}]
       sira: 0,
       kalan: [tasSayisi, tasSayisi],
       bitti: false,
     };
+  }
+
+  // Kara taşlar: tohumdan belirlenen 6 tarafsız engel. Her bölgeye en çok bir tane, 2'lik bölgelere hiç konmaz.
+  // Hücre listesi verilir (düz tahtada [x,y], küpte sıra numarası); aynı tohum her cihazda aynı yeri verir.
+  function karaTasYerleri(tohum, bolgeHucreleri, adet = 6) {
+    const r = rastgele((tohum ^ 0x5bd1e995) >>> 0);
+    const adaylar = bolgeHucreleri.map((h, i) => i).filter(i => bolgeHucreleri[i].length >= 3);
+    karistir(adaylar, r);
+    return adaylar.slice(0, adet).map(i => bolgeHucreleri[i][Math.floor(r() * bolgeHucreleri[i].length)]);
   }
 
   // Yasak bölgeler: son iki hamlenin bölgeleri
@@ -331,7 +343,7 @@
     return d;
   }
 
-  const api = { rastgele, cizgiPuani, tahtaUret, yeniOyun, gecerliHamleler, hamleGecerliMi, hamleYap, puanla, yenidenKur, yasakBolgeler, enBuyukGrup };
+  const api = { rastgele, karaTasYerleri, cizgiPuani, tahtaUret, yeniOyun, gecerliHamleler, hamleGecerliMi, hamleYap, puanla, yenidenKur, yasakBolgeler, enBuyukGrup };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else kok.Motor = api;
 })(typeof window !== 'undefined' ? window : globalThis);
