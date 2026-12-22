@@ -415,18 +415,21 @@
   // Bot arka planda (Worker) düşünür; Worker açılamazsa aynı iş ana iş parçacığında yapılır.
   let botIsci = null, botIsNo = 0;
   try {
-    botIsci = new Worker('botIsci.js?v=2612221325');
+    botIsci = new Worker('botIsci.js?v=2612221335');
     botIsci.onerror = () => { botIsci = null; };
   } catch (e) { botIsci = null; }
   // İşçiye iş gönder; cevap gelince geri(sonuc). İşçi yoksa aynı iş burada yapılır.
   let isNo = 1e6;
   function isciIste(mesaj, geri) {
     const no = mesaj.no != null ? mesaj.no : ++isNo;
-    if (botIsci) {
+    if (botIsci && !mesaj.anaDene) {
       const dinle = e => {
         if (e.data.no !== no) return;
         botIsci.removeEventListener('message', dinle);
-        geri(e.data.hamle);
+        if (e.data.hata) console.error('İşçi hatası:', e.data.hata);
+        // İşçide hata çıktıysa aynı işi bir kez de ana iş parçacığında dene
+        if (e.data.hamle == null && e.data.hata && !mesaj.anaDene) { isciIste(Object.assign({}, mesaj, { no: undefined, anaDene: true }), geri); return; }
+        geri(e.data.hamle, e.data.hata);
       };
       botIsci.addEventListener('message', dinle);
       botIsci.postMessage(Object.assign({}, mesaj, { no }));
@@ -434,12 +437,12 @@
     }
     setTimeout(() => {
       const B = window.Bulmaca;
-      let s = null;
+      let s = null, hata = '';
       try {
         s = mesaj.islem === 'bulmaca' ? B.uret(mesaj.tarih) : mesaj.islem === 'rakip' ? B.rakipHamlesi(mesaj.durum)
           : mesaj.islem === 'deger' ? B.deger(mesaj.durum) : window.BotSec(mesaj.durum, mesaj.seviye, mesaj.ayar);
-      } catch (e) { s = null; }
-      geri(s);
+      } catch (e) { s = null; hata = String(e && (e.message || e)); console.error('Hesap hatası:', e); }
+      geri(s, hata);
     }, 30);
   }
   function botHamlesiIste(no, geri) {
@@ -654,9 +657,9 @@
     const tarih = bugun();
     if (bulmaca && bulmaca.tarih === tarih && bulmaca.veri) { bulmacaBaslat(); return; }
     $('bulmacaAlt').textContent = 'Hazırlanıyor…';
-    isciIste({ islem: 'bulmaca', tarih }, veri => {
+    isciIste({ islem: 'bulmaca', tarih }, (veri, hata) => {
       bulmacaAltYaz();
-      if (!veri) { $('bulmacaAlt').textContent = 'Bugünkü bulmaca üretilemedi'; return; }
+      if (!veri) { $('bulmacaAlt').textContent = 'Bugünkü bulmaca üretilemedi' + (hata ? ` (${String(hata).slice(0, 80)})` : ' (sonuç boş)'); return; }
       bulmaca = { veri, tarih };
       bulmacaBaslat();
     });

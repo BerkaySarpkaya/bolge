@@ -49,7 +49,7 @@
         if (v > alfa) alfa = v;
         if (alfa >= beta) break;
       }
-      if (tablo.size > 3e6) tablo.clear();
+      if (tablo.size > 1e6) tablo.clear(); // telefonda bellek taşmasın
       tablo.set(k, { v: en, tip: en <= alfa0 ? 2 : en >= beta ? 1 : 0 });
       return en;
     }
